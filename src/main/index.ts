@@ -291,6 +291,43 @@ function resolveBackdrop(): BackdropMode {
 
 const backdrop = resolveBackdrop()
 
+// Windows draws the caption buttons itself when the window uses a title bar
+// overlay. It fills that corner with an opaque color, which is fine here: the
+// strip the buttons sit over is `bg-background`, an always-opaque canvas, so
+// the fill matches the pixels underneath even while the shell around it is
+// translucent. Windows 10 included — that is the transparent-blur fallback, and
+// its renderer squares the window corners to hide the overlay's hard corner.
+// Linux and macOS keep the renderer-drawn caption.
+const nativeCaption = process.platform === 'win32'
+
+// Caption height matches the renderer's 36px top strip. The renderer sends the
+// resolved theme fill and glyph colors once it paints; these are the pre-paint
+// defaults, kept close to chromeColor() and a muted glyph.
+const CAPTION_HEIGHT = 36
+// The overlay is an opaque block the OS paints above the web contents, so it
+// would also swallow the strip's 1px bottom seam and leave the rules stopping
+// dead at the caption. Holding it one pixel short hands that last row back to
+// the renderer, which keeps the seam running under the buttons to the edge.
+const CAPTION_OVERLAY_HEIGHT = CAPTION_HEIGHT - 1
+let captionColor = chromeColor()
+let captionSymbolColor =
+  appTheme === 'dark' || (appTheme === null && nativeTheme.shouldUseDarkColors) ? '#a3a3a3' : '#5f5f5f'
+
+function applyCaptionColors(): void {
+  if (!nativeCaption || !win || win.isDestroyed()) return
+  try {
+    win.setTitleBarOverlay({
+      color: captionColor,
+      symbolColor: captionSymbolColor,
+      height: CAPTION_OVERLAY_HEIGHT
+    })
+  } catch (err) {
+    // An unparseable color must not kill the handler; the previous caption
+    // colors stay in place until the renderer sends a usable pair.
+    console.warn('Caption colors rejected; keeping previous caption palette:', err)
+  }
+}
+
 function createWindow(): void {
   win = new BrowserWindow({
     width: 1280,
@@ -301,6 +338,15 @@ function createWindow(): void {
     // Any opaque fill defeats the material, vibrancy, and transparency alike.
     backgroundColor: backdrop === 'none' ? chromeColor() : '#00000000',
     titleBarStyle: 'hidden',
+    ...(nativeCaption
+      ? {
+          titleBarOverlay: {
+            color: captionColor,
+            symbolColor: captionSymbolColor,
+            height: CAPTION_OVERLAY_HEIGHT
+          }
+        }
+      : {}),
     roundedCorners: true,
     ...(backdrop === 'acrylic' || backdrop === 'mica' ? { backgroundMaterial: backdrop } : {}),
     ...(backdrop === 'vibrancy'
@@ -312,7 +358,10 @@ function createWindow(): void {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      // Read synchronously by the preload, so the renderer never paints its own
+      // caption buttons before learning the OS owns them.
+      additionalArguments: nativeCaption ? ['--native-caption'] : []
     }
   })
 
@@ -478,6 +527,15 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('myagent:window:close', () => win?.close())
   ipcMain.handle('myagent:window:isMaximized', () => win?.isMaximized() ?? false)
+  // The renderer owns the theme tokens, so it hands over the resolved values
+  // (custom accent themes included) rather than main guessing at dark/light.
+  ipcMain.handle('myagent:window:captionColors', (_e, color: unknown, symbolColor: unknown) => {
+    if (typeof color === 'string' && color.length <= 64) captionColor = color
+    if (typeof symbolColor === 'string' && symbolColor.length <= 64) {
+      captionSymbolColor = symbolColor
+    }
+    applyCaptionColors()
+  })
 
   // Task-settled OS notification. The renderer decides *whether* a run deserves
   // one (session focus, user preference, stop vs finish); the main process only

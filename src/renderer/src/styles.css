@@ -1749,6 +1749,12 @@
 [data-backdrop='transparent']:not(.window-maximized) {
   --window-radius: 10px;
 }
+/* The OS caption paints an opaque, square block into the top-right corner, so
+   a rounded shell would leave three corners rounded and one squared off. Square
+   the whole window instead — Windows 10's own windows are square. */
+[data-backdrop='transparent'][data-native-caption='true']:not(.window-maximized) {
+  --window-radius: 0px;
+}
 [data-backdrop='transparent'] .app-shell {
   box-shadow: inset 0 0 0 1px var(--border);
 }

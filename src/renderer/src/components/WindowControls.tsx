@@ -3,7 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { Cancel01Icon, MinusSignIcon } from '@hugeicons/core-free-icons'
 import { Copy01, Square } from './ui/icons'
 
-function WindowControls(): JSX.Element {
+function WindowControls(): JSX.Element | null {
   const [maximized, setMaximized] = useState(false)
 
   useEffect(() => {
@@ -21,6 +21,10 @@ function WindowControls(): JSX.Element {
       window.removeEventListener('focus', onFocus)
     }
   }, [])
+
+  // Windows draws minimize/maximize/restore/close itself when the title bar
+  // overlay is on, so only the fallback caption renders here.
+  if (window.myagent.nativeCaption) return null
 
   return (
     <div className="window-controls no-drag">

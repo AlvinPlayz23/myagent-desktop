@@ -208,6 +208,47 @@ export function savePreferences(preferences: Preferences): void {
   )
 }
 
+/**
+ * Native caption buttons are painted by the OS over a fill we supply, so they
+ * have to follow the live theme — including the accent themes, whose canvas is
+ * not derivable from light/dark alone. A probe resolves the tokens through
+ * computed style, which is the only way to read color-mix() results.
+ */
+// Electron's native color parser only understands the classic sRGB forms, but
+// getComputedStyle reports whatever the theme authored — here color-mix comes
+// back as color(srgb ...), and reading fillStyle straight back preserves that
+// form. Painting one pixel and reading it out gives real sRGB bytes instead.
+let colorCanvas: CanvasRenderingContext2D | null | undefined
+function toNativeColor(color: string): string | null {
+  if (colorCanvas === undefined) {
+    colorCanvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  }
+  if (!colorCanvas) return null
+  // A sentinel: an unparseable color leaves fillStyle untouched, so a value
+  // still equal to it means the probe failed rather than a near-black theme.
+  colorCanvas.fillStyle = '#010203'
+  colorCanvas.fillStyle = color
+  if (colorCanvas.fillStyle === '#010203') return null
+  colorCanvas.clearRect(0, 0, 1, 1)
+  colorCanvas.fillRect(0, 0, 1, 1)
+  const [r, g, b] = colorCanvas.getImageData(0, 0, 1, 1).data
+  return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
+}
+
+function syncCaptionColors(): void {
+  if (!window.myagent.nativeCaption) return
+  const probe = document.createElement('span')
+  probe.style.cssText =
+    'position:absolute;left:-9999px;top:0;width:0;height:0;background:var(--background);color:color-mix(in srgb, var(--foreground) 60%, var(--background))'
+  document.documentElement.appendChild(probe)
+  const style = getComputedStyle(probe)
+  const color = toNativeColor(style.backgroundColor)
+  const symbolColor = toNativeColor(style.color)
+  probe.remove()
+  if (!color || !symbolColor) return
+  void window.myagent.setCaptionColors(color, symbolColor).catch(() => {})
+}
+
 export function applyTheme(theme: ThemePreference, themeId: ThemeId = 'default'): void {
   const root = document.documentElement
   const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -224,6 +265,7 @@ export function applyTheme(theme: ThemePreference, themeId: ThemeId = 'default')
     requestAnimationFrame(() => freeze.remove())
   }
   void window.myagent.setTheme(dark ? 'dark' : 'light')
+  syncCaptionColors()
 }
 
 /**

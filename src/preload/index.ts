@@ -8,10 +8,15 @@ const api: MyagentApi = {
   setTheme: (theme) => ipcRenderer.invoke('myagent:setTheme', theme),
   setTransparency: (enabled, value) => ipcRenderer.invoke('myagent:setTransparency', enabled, value),
   backdrop: () => ipcRenderer.invoke('myagent:backdrop'),
+  // Passed in by the main process (additionalArguments) so the renderer knows
+  // on first paint whether the OS owns the caption buttons.
+  nativeCaption: process.argv.includes('--native-caption'),
   minimizeWindow: () => ipcRenderer.invoke('myagent:window:minimize'),
   toggleMaximizeWindow: () => ipcRenderer.invoke('myagent:window:toggleMaximize'),
   closeWindow: () => ipcRenderer.invoke('myagent:window:close'),
   windowMaximized: () => ipcRenderer.invoke('myagent:window:isMaximized'),
+  setCaptionColors: (color, symbolColor) =>
+    ipcRenderer.invoke('myagent:window:captionColors', color, symbolColor),
   openWith: (target, dir) => ipcRenderer.invoke('myagent:openWith', target, dir),
   onWindowMaximized: (cb: (maximized: boolean) => void) => {
     const listener = (_e: unknown, maximized: boolean): void => cb(maximized)

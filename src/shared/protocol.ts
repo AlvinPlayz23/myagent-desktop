@@ -588,10 +588,14 @@ export interface MyagentApi {
   setTheme(theme: 'light' | 'dark'): Promise<void>
   setTransparency(enabled: boolean, value: number): Promise<void>
   backdrop(): Promise<BackdropMode>
+  /** True when the OS draws the caption buttons (Windows title bar overlay). */
+  nativeCaption: boolean
   minimizeWindow(): Promise<void>
   toggleMaximizeWindow(): Promise<boolean>
   closeWindow(): Promise<void>
   windowMaximized(): Promise<boolean>
+  /** Fills for the native caption: bar background and glyph color. */
+  setCaptionColors(color: string, symbolColor: string): Promise<void>
   openWith(target: 'explorer' | 'vscode', dir: string): Promise<boolean>
   onWindowMaximized(cb: (maximized: boolean) => void): () => void
   onPush(cb: (push: ServerPush[]) => void): () => void

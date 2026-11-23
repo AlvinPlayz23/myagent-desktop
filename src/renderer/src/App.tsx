@@ -177,6 +177,8 @@ export default function App(): JSX.Element {
   // Also drives the window corner radius, which has to square off when
   // maximized, so the maximized state is mirrored onto <html> alongside it.
   useEffect(() => {
+    // Synchronous, so CSS knows about the native caption on the first frame.
+    document.documentElement.dataset.nativeCaption = String(window.myagent.nativeCaption)
     window.myagent
       .backdrop()
       .then((mode) => {
