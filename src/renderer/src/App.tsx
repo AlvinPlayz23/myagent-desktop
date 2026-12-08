@@ -14,6 +14,7 @@ import StatusBar from './components/StatusBar'
 import Home from './components/Home'
 import TopBar from './components/TopBar'
 import WindowControls from './components/WindowControls'
+import { LayoutAlignRight } from './components/ui/icons'
 import TabBar from './components/TabBar'
 import OpenWith from './components/OpenWith'
 import SubagentPanel from './components/SubagentPanel'
@@ -23,7 +24,7 @@ import RightDock, { type DockTab } from './components/RightDock'
 import { FileNavigationProvider } from './fileNavigation'
 import { useDiffStats } from './hooks/use-diff-stats'
 import { subagentTaskIndex, subagentTaskList, revealSubagentInTranscript, type SubagentTask } from './subagents'
-import { applyTheme, applyFontSize, loadPreferences, normalizeAppName, normalizeTransparency, runIndicatorColorValue, savePreferences, type Preferences } from './preferences'
+import { applyTheme, applyFontSize, applyInterfaceFont, loadPreferences, normalizeAppName, normalizeTransparency, runIndicatorColorValue, savePreferences, type Preferences } from './preferences'
 import { toastManager } from './components/ui/toast'
 import { loadSessionPreferences, saveSessionPreferences, type SessionPreferences } from './sessionPreferences'
 // debug-panel: see debug-panel/README.md for what this is and how to remove it
@@ -146,6 +147,7 @@ export default function App(): JSX.Element {
   useEffect(() => {
     applyTheme(preferences.theme, preferences.themeId)
     applyFontSize(preferences.interfaceFontSize)
+    applyInterfaceFont(preferences.interfaceFont)
     savePreferences(preferences)
     const query = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = (): void => {
@@ -403,19 +405,21 @@ export default function App(): JSX.Element {
 
   // Explicit projects first (insertion order), then any session cwds not
   // already covered — the single ordered list used by sidebar + home dropdown.
+  // `explicit` distinguishes the entries the user added by hand (removable in
+  // the composer's project settings) from folders pulled in by sessions.
   const projectList = useMemo(() => {
     const seen = new Set<string>()
-    const out: { cwd: string; name: string }[] = []
+    const out: { cwd: string; name: string; explicit: boolean }[] = []
     for (const cwd of state.projects) {
       if (!seen.has(cwd)) {
         seen.add(cwd)
-        out.push({ cwd, name: baseName(cwd) })
+        out.push({ cwd, name: baseName(cwd), explicit: true })
       }
     }
     for (const s of state.sessions) {
       if (!seen.has(s.cwd)) {
         seen.add(s.cwd)
-        out.push({ cwd: s.cwd, name: baseName(s.cwd) })
+        out.push({ cwd: s.cwd, name: baseName(s.cwd), explicit: false })
       }
     }
     return out
@@ -426,6 +430,9 @@ export default function App(): JSX.Element {
   // The native dialog is avoided on purpose: it cannot wear the app's own surface
   // and cannot show these folders the way every other list does.
   const addProject = useCallback(() => setProjectPickerOpen(true), [])
+  // Drop a project from the selector. Sessions that live there keep the folder
+  // alive via the merged list, so this only unpins the entry.
+  const removeProject = useCallback((cwd: string) => dispatch({ type: 'removeProject', cwd }), [])
   const chooseProject = useCallback((cwd: string) => {
     setProjectPickerOpen(false)
     dispatch({ type: 'addProject', cwd })
@@ -1026,7 +1033,29 @@ export default function App(): JSX.Element {
             window.myagent.toggleMaximizeWindow().catch(() => {})
           }}
         >
-          <span className="flex shrink-0 select-none items-center pl-2">
+          <AnimatePresence initial={false}>
+            {sidebarCollapsed && (
+              <motion.button
+                key="expand-sidebar"
+                type="button"
+                className="no-drag absolute left-2 top-1 z-10 grid size-7 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Expand sidebar"
+                title="Expand sidebar"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: 0.12, delay: 0.16 } }}
+                exit={{ opacity: 0, transition: { duration: 0.08 } }}
+                onClick={toggleSidebar}
+              >
+                <LayoutAlignRight size={16} strokeWidth={1.8} />
+              </motion.button>
+            )}
+          </AnimatePresence>
+          <span
+            className={cn(
+              'flex shrink-0 select-none items-center transition-[padding] duration-150 ease-[var(--ease-smooth-out)]',
+              sidebarCollapsed ? 'pl-10 delay-150' : 'pl-2 delay-0'
+            )}
+          >
             <span className="truncate text-ui-caption font-semibold tracking-tight text-foreground">
               {normalizeAppName(preferences.appName)}
             </span>
@@ -1088,7 +1117,7 @@ export default function App(): JSX.Element {
         {chat ? (
           <>
             <ChatErrorBoundary key={chat.sessionId}>
-              <Chat key={chat.sessionId} chat={chat} autoScroll={preferences.autoScroll} messageSize={preferences.messageSize} toolActivityDisplay={preferences.toolActivityDisplay} compactSummary={preferences.compactTurnSummary} workingOrb={preferences.workingOrb} onOpenSubagent={openSubagent} />
+              <Chat key={chat.sessionId} chat={chat} autoScroll={preferences.autoScroll} messageSize={preferences.messageSize} userMessageVariant={preferences.userMessageVariant} toolActivityDisplay={preferences.toolActivityDisplay} compactSummary={preferences.compactTurnSummary} workingOrb={preferences.workingOrb} onOpenSubagent={openSubagent} />
             </ChatErrorBoundary>
             <div className="shrink-0 px-4 pb-4 pt-2 sm:px-7">
               <Composer
@@ -1108,6 +1137,7 @@ export default function App(): JSX.Element {
                 projects={projectList}
                 onSelectProject={composeIn}
                 onAddProject={addProject}
+                onRemoveProject={removeProject}
                 queuedFollowUps={queuedFollowUpLabels}
                 notice={chat.notice}
                 onDismissNotice={dismissChatNotice}
@@ -1133,6 +1163,7 @@ export default function App(): JSX.Element {
             appName={normalizeAppName(preferences.appName)}
             onSelect={selectHomeCwd}
             onAddProject={addProject}
+            onRemoveProject={removeProject}
             onSend={homeSend}
             onRetry={bootstrap}
             providers={state.providers}

@@ -181,12 +181,25 @@ width. The active pill slides between tabs with a shared `layoutId`.
 
 ## Settings
 
-`Settings.tsx` is a dialog on `--shell` with an inset `--background` page.
+`Settings.tsx` renders inside the BoardUI settings shell
+(`components/ui/settings-modal.tsx`): a wide `min(1180×760, viewport − 64px)`
+`--background` panel with a compact tinted `--shell` rail and a page that scrolls
+under a progressive top fade, opening on a 300ms fade + scale (the shell plays
+the exit before handing control back, so hosts may unmount it on close like the
+settings view does). The close control is pinned to the content's top-right.
 Every page uses `SettingsHeader` and the shared `SETTINGS_PAGE_CLASS` column
-from `SettingsKit.tsx`; groups are one bordered `divide-y` container under a
-sentence-case caption. Toggles use the `Switch` primitive. Providers is a
-list of rows (one button each) that opens a labelled form; destructive
-actions confirm inline, with focus on the safe choice.
+from `SettingsKit.tsx`; groups are flat `divide-y` rows under a sentence-case
+caption, matching the reference's dense settings layout. Toggles use the
+`Switch` primitive; single-choice settings use the shared Base UI `select`
+rather than a segmented tab rail. Providers is a list of rows (one button each)
+with a logo, key-status dot, default/origin chips, endpoint and model count; it
+opens configure, catalog, and custom-endpoint flows as focused setup pages in a
+narrow centered column. Their forms use stacked `FormField` rows with quiet
+labels instead of cards. The catalog provider control is a Base UI combobox with
+inline search, and suggested models are a two-column selectable grid with its
+own search. Save provider, Make default, and Cancel sit together under the
+centered header; destructive actions confirm inline, with focus on the safe
+choice.
 
 ## Effort slider
 
@@ -211,3 +224,10 @@ glides, opacity trails height in and leads it out.
 Reuse the primitives in `src/renderer/src/components/ui/` before inventing
 variants: `button-group`, `hover-card`, `scroll-fade-viewport`,
 `flip-metric-value`, `resizable`, `kbd`, `spinner`, and the Base UI set.
+
+`components/ui/` holds the ported interaction pieces: the custom right-click
+`context-menu-custom`, the Base UI `select` that replaced native `<select>`
+popups, and the settings shell. They are re-tokenised onto this app's semantic colours and
+type scale (BoardUI's `background-primary-default`, `text-text-primary`,
+`shadow-dropdown` tokens do not exist here), and their icons are Hugeicons
+from `components/ui/icons.tsx` — never `@remixicon/react`.

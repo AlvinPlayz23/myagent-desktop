@@ -5,7 +5,7 @@ import { transcriptFind } from '../shortcuts'
 import { clearFind, collectFindRanges, paintFind } from '../findHighlight'
 import type { ChatItem, ChatState } from '../state'
 import type { Message } from '../../../shared/protocol'
-import type { OrbVariant, ToolActivityDisplay } from '../preferences'
+import type { OrbVariant, ToolActivityDisplay, UserMessageVariant } from '../preferences'
 import { subagentTaskIndex, type SubagentTask } from '../subagents'
 import MessageView from './MessageView'
 import Working from './Working'
@@ -51,6 +51,7 @@ export default function Chat({
   toolActivityDisplay = 'compact',
   compactSummary = false,
   workingOrb = 'S1',
+  userMessageVariant = 'centered',
   onOpenSubagent
 }: {
   chat: ChatState
@@ -59,6 +60,7 @@ export default function Chat({
   toolActivityDisplay?: ToolActivityDisplay
   compactSummary?: boolean
   workingOrb?: OrbVariant
+  userMessageVariant?: UserMessageVariant
   /** Drills the subagents panel into the detail for a task. */
   onOpenSubagent(task: SubagentTask, launchError?: string): void
 }): JSX.Element {
@@ -397,6 +399,7 @@ export default function Chat({
             messageSize={messageSize}
             showThinking={false}
             copyable={item.msg.role === 'assistant'}
+            userMessageVariant={userMessageVariant}
           />
         </div>
       )
@@ -631,6 +634,7 @@ export default function Chat({
                 streaming
                 messageSize={messageSize}
                 thinkingDurations={streamingThinkingDurations}
+                userMessageVariant={userMessageVariant}
               />
             </div>
           </Entrance>

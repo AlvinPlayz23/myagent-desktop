@@ -3,7 +3,7 @@
 // Electron or a backend. Sending a prompt marks that session as running.
 (() => {
   const listeners = new Set()
-  const emit = (push) => listeners.forEach((cb) => cb(push))
+  const emit = (push) => listeners.forEach((cb) => cb([push]))
   const now = Date.now()
   const mk = (id, cwd, title, preview, n, ago) => ({ id, path: '/x/' + id, cwd, created: new Date(now - ago - 3600e3).toISOString(), modified: new Date(now - ago).toISOString(), messageCount: n, preview, title })
   const sessions = [
@@ -63,7 +63,8 @@
     },
     pickFolder: async () => null, setTheme: async () => {}, setTransparency: async () => {}, backdrop: async () => 'none',
     minimizeWindow: async () => {}, toggleMaximizeWindow: async () => false, closeWindow: async () => {}, windowMaximized: async () => false,
-    openWith: async () => true, onWindowMaximized: () => () => {}, onPush: (cb) => { listeners.add(cb); setTimeout(() => cb({ kind: 'hello', name: 'myagent', version: '0.4.2', protocol: 1 }), 50); setTimeout(() => cb({ kind: 'status', state: 'connected' }), 60); return () => listeners.delete(cb) },
+    openWith: async () => true, onWindowMaximized: () => () => {}, onNotificationActivate: () => () => {},
+    onPush: (cb) => { listeners.add(cb); setTimeout(() => cb([{ kind: 'hello', name: 'myagent', version: '0.4.2', protocol: 1 }]), 50); setTimeout(() => cb([{ kind: 'status', state: 'connected' }]), 60); return () => listeners.delete(cb) },
     git: (() => {
       const patch = [
         'diff --git a/src/renderer/src/components/TabBar.tsx b/src/renderer/src/components/TabBar.tsx',

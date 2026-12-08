@@ -1,7 +1,7 @@
 "use client";
 
 import { Input as InputPrimitive } from "@base-ui/react/input";
-import type * as React from "react";
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export type InputProps = Omit<
@@ -13,14 +13,17 @@ export type InputProps = Omit<
   nativeInput?: boolean;
 };
 
-export function Input({
-  className,
-  size = "default",
-  unstyled = false,
-  nativeInput = false,
-  style,
-  ...props
-}: InputProps): React.ReactElement {
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Input(
+  {
+    className,
+    size = "default",
+    unstyled = false,
+    nativeInput = false,
+    style,
+    ...props
+  },
+  ref,
+): React.ReactElement {
   const inputClassName = cn(
     "h-8.5 w-full min-w-0 rounded-[inherit] px-[calc(--spacing(3)-1px)] text-foreground leading-8.5 outline-none [transition:background-color_5000000s_ease-in-out_0s] placeholder:text-muted-foreground sm:h-7.5 sm:leading-7.5 autofill:[-webkit-text-fill-color:var(--foreground)]",
     size === "sm" &&
@@ -46,6 +49,7 @@ export function Input({
     >
       {nativeInput ? (
         <input
+          ref={ref}
           className={inputClassName}
           data-slot="input"
           size={typeof size === "number" ? size : undefined}
@@ -54,6 +58,7 @@ export function Input({
         />
       ) : (
         <InputPrimitive
+          ref={ref}
           className={inputClassName}
           data-slot="input"
           size={typeof size === "number" ? size : undefined}
@@ -63,6 +68,6 @@ export function Input({
       )}
     </span>
   );
-}
+});
 
 export { InputPrimitive };

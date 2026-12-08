@@ -210,7 +210,6 @@ function OverflowMenu({ hiddenIds, labelFor, runningIds, onSelect, onClose }: Ov
             className="no-drag fixed z-[70] w-[260px] origin-top-left overflow-hidden rounded-lg border border-popover-border bg-menu p-1 shadow-[var(--shadow-pop)]"
             style={{ left: pos.left, top: pos.top }}
           >
-            <div className="px-2.5 pb-1 pt-1.5 text-ui-xs font-medium text-foreground-subtlest">Hidden sessions</div>
             <div className="no-scrollbar max-h-[280px] overflow-y-auto">
               {hiddenIds.map((id) => {
                 const label = labelFor(id)

@@ -1,11 +1,12 @@
-import { memo, useState } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Message } from '../../../shared/protocol'
 import Markdown from './LazyMarkdown'
 import Thinking from './Thinking'
 import MessageActions from './MessageActions'
-import { Alert02, Check, Copy01 } from './ui/icons'
+import { Alert02, Check, ChevronDown, Copy01 } from './ui/icons'
 import { parseProviderError } from '../errorMessage'
 import { cn } from '../util'
+import type { UserMessageVariant } from '../preferences'
 
 function ErrorCard({ raw }: { raw: string }): JSX.Element {
   const [dismissed, setDismissed] = useState(false)
@@ -106,10 +107,81 @@ interface Props {
    * down the inside of the fold. Chat.tsx sets it on the final answer alone.
    */
   copyable?: boolean
+  /** Centered transcript block (default) or the original right-aligned bubble. */
+  userMessageVariant?: UserMessageVariant
 }
 
-function MessageView({ msg, streaming, messageSize = 'default', showThinking = true, thinkingDurations, copyable = false }: Props): JSX.Element | null {
-  const messageClass = messageSize === 'compact' ? 'text-ui-sm' : messageSize === 'large' ? 'text-ui-lg' : 'text-ui-base'
+/** Past this height a prompt is folded: a pasted wall of text would otherwise
+ *  push the answer it asked for far below the fold. */
+const USER_MESSAGE_MAX_HEIGHT = 320
+
+/** Last couple of lines of a folded prompt dissolve out. */
+const USER_MESSAGE_FADE = 'linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent)'
+
+/**
+ * Clamp a long prompt to `USER_MESSAGE_MAX_HEIGHT` with a View more / View
+ * less toggle. While folded, the last lines dissolve so the message reads as
+ * continuing past the fold instead of stopping at a hard cut.
+ */
+function UserMessageBody({ children }: { children: ReactNode }): JSX.Element {
+  const [expanded, setExpanded] = useState(false)
+  const [overflowing, setOverflowing] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  // Measured only while folded: an expanded body fits its box, so re-measuring
+  // would report no overflow and take the toggle away with it.
+  useLayoutEffect(() => {
+    if (expanded) return
+    const el = ref.current
+    if (el) setOverflowing(el.scrollHeight > el.clientHeight + 1)
+  })
+
+  const toggle = (): void => setExpanded((value) => !value)
+
+  return (
+    <>
+      <div
+        ref={ref}
+        // Masking fades the text itself rather than painting a band over it,
+        // so it works on any bubble colour and stays soft in both themes. Only
+        // a body that actually overflows is faded — a short prompt must look
+        // untouched. The cap itself always applies: it is what the fold is
+        // measured against.
+        style={{
+          maxHeight: expanded ? undefined : USER_MESSAGE_MAX_HEIGHT,
+          maskImage: overflowing && !expanded ? USER_MESSAGE_FADE : undefined,
+          WebkitMaskImage: overflowing && !expanded ? USER_MESSAGE_FADE : undefined
+        }}
+        className="flex flex-col gap-2.5 overflow-hidden"
+      >
+        {children}
+      </div>
+      {overflowing && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={expanded}
+          className="mt-1 inline-flex items-center gap-1 self-center rounded text-ui-2xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {expanded ? 'View less' : 'View more'}
+          <span className={cn('transition-transform duration-150 ease-[var(--ease-smooth-out)]', expanded && 'rotate-180')}>
+            <ChevronDown size={11} strokeWidth={2} />
+          </span>
+        </button>
+      )}
+    </>
+  )
+}
+
+function MessageView({
+  msg,
+  streaming,
+  messageSize = 'default',
+  showThinking = true,
+  thinkingDurations,
+  copyable = false,
+  userMessageVariant = 'centered'
+}: Props): JSX.Element | null {
+  const messageClass = messageSize === 'compact' ? 'text-ui-xs' : messageSize === 'large' ? 'text-ui-base' : 'text-ui-sm'
   // The wire can deliver `"content": null` (Go nil slice), e.g. a streaming
   // partial that never produced a block before stop/abort. Never let that
   // throw during render — an empty transcript row is always preferable to a
@@ -119,24 +191,41 @@ function MessageView({ msg, streaming, messageSize = 'default', showThinking = t
   if (msg.role === 'user') {
     const text = blocks.filter((block) => block.type === 'text').map((block) => block.text ?? '').join('')
     const images = blocks.filter((block) => block.type === 'image' && block.data && block.mimeType)
-    return (
-      <div className="flex justify-end">
-        {/* Flat bubble: one radius step below the composer so the two read as
-            the same family without a tail. */}
-        <div className={cn('flex max-w-[80%] flex-col gap-2.5 rounded-xl bg-hover p-2.5 leading-relaxed text-foreground', text && 'px-4', messageClass)}>
-          {images.length > 0 && (
-			<div className={cn('grid gap-2', images.length > 1 && 'grid-cols-2')}>
-			  {images.map((image, index) => (
-				<img
-				  key={index}
-				  src={`data:${image.mimeType};base64,${image.data}`}
-				  alt={`Attached image ${index + 1}`}  				  className="attachment-image max-h-64 max-w-full rounded-lg object-cover"
-				/>
-			  ))}
-			</div>
-		  )}
-		  {text && <Markdown text={text} />}
+    const media =
+      images.length > 0 ? (
+        <div className={cn('grid gap-2', images.length > 1 && 'grid-cols-2')}>
+          {images.map((image, index) => (
+            <img
+              key={index}
+              src={`data:${image.mimeType};base64,${image.data}`}
+              alt={`Attached image ${index + 1}`}
+              className="attachment-image max-h-64 max-w-full rounded-lg object-cover"
+            />
+          ))}
         </div>
+      ) : null
+
+    if (userMessageVariant === 'legacy') {
+      return (
+        <div className="flex justify-end">
+          {/* Flat bubble: one radius step below the composer so the two read as
+              the same family without a tail. */}
+          <div className={cn('flex max-w-[80%] flex-col rounded-xl bg-hover p-2.5 leading-relaxed text-foreground', text && 'px-4', messageClass)}>
+            <UserMessageBody>
+              {media}
+              {text && <Markdown text={text} />}
+            </UserMessageBody>
+          </div>
+        </div>
+      )
+    }
+
+    return (
+      <div className={cn('flex w-full flex-col rounded-xl bg-hover p-3 leading-relaxed text-foreground', messageClass)}>
+        <UserMessageBody>
+          {media}
+          {text && <Markdown text={text} />}
+        </UserMessageBody>
       </div>
     )
   }

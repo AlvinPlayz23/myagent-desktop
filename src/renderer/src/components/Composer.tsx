@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Add01Icon, ArrowDown01Icon, ArrowUp02Icon, Attachment01Icon, AudioWave01Icon, Cancel01Icon, Mic01Icon, Shield01Icon, StopIcon as StopIconGlyph } from '@hugeicons/core-free-icons'
 import { AddToList, Folder01, GitBranch01, Robot01, Tick01 } from './ui/icons'
+import ProjectMenu, { type ProjectEntry } from './ProjectMenu'
 import ContextViewer from './ContextViewer'
 import FileMentionPopup from './FileMentionPopup'
 import { api } from '../api'
@@ -70,18 +71,21 @@ const FOOTER_CONTROL = 'flex h-6 min-w-0 shrink-0 items-center gap-1.5 rounded-l
 /**
  * Project folder for the footer bar. The chat footer can only point somewhere
  * else by starting a new session, so `onSelect` decides what that means
- * (App opens the home composer; Home just switches the pending project).
+ * (App opens the home composer; Home just switches the pending project). The
+ * menu itself is ProjectMenu, shared with the home header's dropdown.
  */
 function ProjectPicker({
   cwd,
   projects,
   onSelect,
-  onAddProject
+  onAddProject,
+  onRemoveProject
 }: {
   cwd: string | null
-  projects: { cwd: string; name: string }[]
+  projects: ProjectEntry[]
   onSelect?(cwd: string): void
   onAddProject?(): void
+  onRemoveProject?(cwd: string): void
 }): JSX.Element | null {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -138,7 +142,7 @@ function ProjectPicker({
       <AnimatePresence>
         {open && (
           <motion.div
-            className="absolute bottom-full left-0 z-50 mb-1 max-h-[280px] w-[220px] origin-bottom-left overflow-y-auto rounded-lg border border-popover-border bg-menu p-1 shadow-[var(--shadow-pop)]"
+            className="absolute bottom-full left-0 z-50 mb-1 flex max-h-[320px] w-[228px] origin-bottom-left flex-col overflow-hidden rounded-lg border border-popover-border bg-menu shadow-[var(--shadow-pop)]"
             initial={{ opacity: 0, y: 6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 3, scale: 0.99 }}
@@ -147,52 +151,20 @@ function ProjectPicker({
             role="menu"
             aria-label="Projects"
           >
-            {projects.map((project) => {
-              const active = project.cwd === cwd
-              return (
-                <button
-                  key={project.cwd}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpen(false)
-                    if (!active) onSelect(project.cwd)
-                  }}
-                  title={project.cwd}
-                  className={cn(
-                    'flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-ui-sm transition-colors',
-                    active ? 'bg-selected font-medium text-foreground' : 'text-muted-foreground hover:bg-hover hover:text-foreground'
-                  )}
-                >
-                  <Folder01 size={13} strokeWidth={1.7} className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{project.name}</span>
-                  {active && <Tick01 size={12} className="shrink-0 text-muted-foreground" />}
-                </button>
-              )
-            })}
-            {onAddProject && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setOpen(false)
-                  onAddProject()
-                }}
-                className="mt-1 flex h-7 w-full items-center gap-2 rounded-md border-t border-border px-2 pt-1 text-left text-ui-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
-              >
-                <Add01IconGlyph />
-                <span className="min-w-0 flex-1 truncate">Add project…</span>
-              </button>
-            )}
+            <ProjectMenu
+              compact
+              cwd={cwd}
+              projects={projects}
+              onSelect={onSelect}
+              onAddProject={onAddProject}
+              onRemoveProject={onRemoveProject}
+              onClose={() => setOpen(false)}
+            />
           </motion.div>
         )}
       </AnimatePresence>
     </div>
   )
-}
-
-function Add01IconGlyph(): JSX.Element {
-  return <HugeiconsIcon icon={Add01Icon} size={13} strokeWidth={1.7} aria-hidden />
 }
 
 /**
@@ -570,11 +542,14 @@ interface Props {
   composerVariant?: ComposerVariant
   /** Project root the `@` picker searches; the picker is off without one. */
   cwd?: string | null
-  /** Known project folders for the footer bar's project control. */
-  projects?: { cwd: string; name: string }[]
+  /** Known project folders for the footer bar's project control. `explicit`
+   *  marks the ones the user added by hand, i.e. the ones Settings may drop. */
+  projects?: ProjectEntry[]
   /** Point the composer at another project; absent makes the chip a label. */
   onSelectProject?(cwd: string): void
   onAddProject?(): void
+  /** Drop a project from the selector (the Settings view inside the menu). */
+  onRemoveProject?(cwd: string): void
 }
 
 /** Draft height caps. The compact pill reuses the same cap as its draft so the
@@ -608,6 +583,13 @@ function draftText(root: HTMLElement): string {
   }
   root.childNodes.forEach(walk)
   return out
+}
+
+/** Line box of the draft in px; the caret's line when the draft ends with a break. */
+function lineHeightOf(el: HTMLElement): number {
+  const style = getComputedStyle(el)
+  const value = parseFloat(style.lineHeight)
+  return Number.isFinite(value) ? value : parseFloat(style.fontSize) * 1.5
 }
 
 /** The `@token` being typed, if the caret sits inside one. */
@@ -654,7 +636,8 @@ function Composer({
   cwd = null,
   projects = [],
   onSelectProject,
-  onAddProject
+  onAddProject,
+  onRemoveProject
 }: Props): JSX.Element {
   const [text, setText] = useState('')
   const [docked, setDocked] = useState(false)
@@ -828,6 +811,11 @@ function Composer({
     const el = area.current
     if (!el) return
 
+    // The measure below collapses the height to `auto`, which clamps scrollTop
+    // to 0: a capped draft would jump back to its first line on every keystroke
+    // and undo the caret reveal that ran just before.
+    const keepScroll = el.scrollTop
+
     // Remember the width the input has while the controls sit beside it.
     // The dock decision is always measured at THAT width: docking hands the
     // input the whole row, so measuring at the displayed width would un-wrap
@@ -845,10 +833,25 @@ function Composer({
     }
 
     el.style.height = 'auto'
-    const next = Math.min(el.scrollHeight, compact ? COMPACT_MAX_HEIGHT : CARD_MAX_HEIGHT)
+    el.style.paddingBottom = ''
+    // A trailing line break is laid out — the caret sits on the empty line it
+    // opens — but `scrollHeight` does not count that last line, so the box
+    // stayed one line short and the new line was clipped until the next
+    // keystroke. That is why Shift+Enter looked like it needed pressing twice.
+    const draft = draftText(el)
+    const tail = draft.endsWith(NEWLINE) ? lineHeightOf(el) : 0
+    const cap = compact ? COMPACT_MAX_HEIGHT : CARD_MAX_HEIGHT
+    const content = el.scrollHeight
+    const full = content + tail
+    // Past the cap the same missing line also falls outside the scroll range,
+    // which would leave the caret unreachable; a matching bottom pad extends
+    // the range by exactly that line.
+    const next = Math.min(full, cap)
+    if (full > cap) el.style.paddingBottom = `${tail}px`
     el.style.height = `${next}px`
+    if (el.scrollTop !== keepScroll) el.scrollTop = keepScroll
 
-    const nextDocked = compact && (decisionHeight > COMPACT_LINE_HEIGHT || draftText(el).includes(NEWLINE))
+    const nextDocked = compact && (decisionHeight > COMPACT_LINE_HEIGHT || draft.includes(NEWLINE))
     dockedRef.current = nextDocked
     setDocked(nextDocked)
   }, [compact])
@@ -906,6 +909,53 @@ function Composer({
     setText('')
   }
 
+  /**
+   * Keep the caret in view after a programmatic insert. The browser scrolls
+   * every scrollable ancestor for the edits it makes itself (typing,
+   * Backspace), which is why a typed line break always came into view; a break
+   * put in through Range APIs scrolls nothing, so Shift+Enter used to land off
+   * screen — past the cap of the draft box, and past the page column on Home.
+   *
+   * A collapsed caret cannot be measured: at an element boundary Chrome
+   * reports a 0×0 rect, and the empty line after a trailing newline has no
+   * glyph to measure either. A zero-width probe element takes the caret's line
+   * box, and `scrollIntoView` on it scrolls every ancestor, like the browser's
+   * own edits do. The probe is removed and the caret put back in the same task,
+   * so it never reaches the draft text.
+   *
+   * Runs a frame later: growing the draft can also flip the composer between
+   * pill and card, so the measurement happens after that layout has settled.
+   */
+  const revealCaret = (): void => {
+    requestAnimationFrame(() => {
+      const el = area.current
+      const sel = window.getSelection()
+      if (!el || !sel || sel.rangeCount === 0) return
+      const range = sel.getRangeAt(0)
+      if (!el.contains(range.startContainer)) return
+      const owner = range.startContainer.parentElement
+      if (owner?.closest('[data-mention]')) return
+
+      const caret = range.cloneRange()
+      caret.collapse(true)
+      const probe = document.createElement('span')
+      probe.style.cssText =
+        'display:inline-block;width:0;height:1em;vertical-align:text-top;pointer-events:none'
+      try {
+        caret.insertNode(probe)
+        const after = document.createRange()
+        after.setStartAfter(probe)
+        after.collapse(true)
+        probe.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        probe.remove()
+        sel.removeAllRanges()
+        sel.addRange(after)
+      } catch {
+        probe.remove()
+      }
+    })
+  }
+
   /** Newlines and pasted text go in as plain text, never as web markup. */
   const insertPlainText = (plain: string): void => {
     const el = area.current
@@ -920,6 +970,7 @@ function Composer({
     sel.removeAllRanges()
     sel.addRange(range)
     commitDraft()
+    revealCaret()
   }
 
   /** Turn the `@token` under the caret into an inline chip for `file`. */
@@ -954,6 +1005,7 @@ function Composer({
     sel.addRange(caret)
     setMention(null)
     commitDraft()
+    revealCaret()
   }
 
   const onDraftInput = (el: HTMLDivElement): void => {
@@ -1523,7 +1575,13 @@ function Composer({
               <ShieldIcon />
               <span className="shrink-0">Full access</span>
             </span>
-            <ProjectPicker cwd={cwd} projects={projects} onSelect={onSelectProject} onAddProject={onAddProject} />
+            <ProjectPicker
+              cwd={cwd}
+              projects={projects}
+              onSelect={onSelectProject}
+              onAddProject={onAddProject}
+              onRemoveProject={onRemoveProject}
+            />
             <BranchPicker cwd={cwd} />
             <div className="ml-auto flex min-w-0 items-center pl-1">
               {providers && onModel && (

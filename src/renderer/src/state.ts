@@ -633,6 +633,7 @@ export type Action =
   | { type: 'chatNotice'; sessionId: string; text: string | null }
   | { type: 'home'; cwd?: string }
   | { type: 'addProject'; cwd: string }
+  | { type: 'removeProject'; cwd: string }
   | { type: 'clearVisible' }
 
 // Replace one tracked chat, leaving the rest of the map untouched.
@@ -812,6 +813,18 @@ export function reducer(state: AppState, action: Action): AppState {
       const projects = [action.cwd, ...state.projects.filter((c) => c !== action.cwd)]
       persistProjects(projects)
       return { ...state, projects }
+    }
+    case 'removeProject': {
+      // Only the explicit list is dropped: a folder that still owns sessions is
+      // merged back in from `state.sessions`, so removing one never orphans a
+      // chat — it just stops pinning an empty project.
+      const projects = state.projects.filter((cwd) => cwd !== action.cwd)
+      persistProjects(projects)
+      return {
+        ...state,
+        projects,
+        homeCwd: state.homeCwd === action.cwd ? null : state.homeCwd
+      }
     }
     case 'clearVisible': {
       const chat = activeChat(state)

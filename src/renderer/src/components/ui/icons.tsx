@@ -68,6 +68,7 @@ import {
   SquareIcon,
   SquarePen as SquarePenGlyph,
   Tick01Icon,
+  TextFontIcon,
   Wrench01Icon
 } from '@hugeicons/core-free-icons'
 
@@ -132,6 +133,7 @@ export const Sparkles = makeIcon(SparklesIcon)
 export const Square = makeIcon(SquareIcon)
 export const SquarePenIcon = makeIcon(SquarePenGlyph)
 export const Tick01 = makeIcon(Tick01Icon)
+export const TextFont = makeIcon(TextFontIcon)
 export const Plus = makeIcon(Add01Icon)
 export const Wrench01 = makeIcon(Wrench01Icon)
 export const Cancel01 = makeIcon(Cancel01Icon)

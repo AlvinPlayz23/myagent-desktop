@@ -1,7 +1,24 @@
 export type ThemePreference = 'system' | 'dark' | 'light'
 
 /** Named palettes. Each ships a light and a dark variant (see styles.css). */
-export type ThemeId = 'default' | 'nord' | 'catppuccin' | 'gruvbox' | 'solarized' | 'dracula'
+export type ThemeId =
+  | 'default'
+  | 'nord'
+  | 'catppuccin'
+  | 'gruvbox'
+  | 'solarized'
+  | 'dracula'
+  | 'zeron'
+  | 'midnight'
+  | 'tokyo-night'
+  | 'github'
+  | 'ayu'
+  | 'rose-pine'
+  | 'one-dark-pro'
+  | 'night-owl'
+  | 'synthwave-84'
+  | 'cobalt2'
+  | 'andromeda'
 
 export interface ThemeMeta {
   id: ThemeId
@@ -14,13 +31,80 @@ export interface ThemeMeta {
 
 export const THEMES: readonly ThemeMeta[] = [
   { id: 'default', name: 'Neutral', detail: 'Quiet greys with a blue accent', light: ['#f7f7f7', '#383838', '#2563eb'], dark: ['#202020', '#d6d6d6', '#6aa3ff'] },
-  { id: 'nord', name: 'Nord', detail: 'Cool, muted arctic blues', light: ['#eceff4', '#2e3440', '#4c6f9b'], dark: ['#2e3440', '#e5e9f0', '#88c0d0'] },
-  { id: 'catppuccin', name: 'Catppuccin', detail: 'Soft pastel — Latte and Mocha', light: ['#eff1f5', '#4c4f69', '#1e66f5'], dark: ['#1e1e2e', '#cdd6f4', '#89b4fa'] },
-  { id: 'gruvbox', name: 'Gruvbox', detail: 'Warm retro earth tones', light: ['#fbf1c7', '#3c3836', '#9d5f0b'], dark: ['#282828', '#ebdbb2', '#fabd2f'] },
+  { id: 'nord', name: 'Nord', detail: 'Cool, muted arctic blues', light: ['#eceff4', '#2e3440', '#4c6f9b'], dark: ['#2e3440', '#d8dee9', '#88c0d0'] },
+  { id: 'catppuccin', name: 'Catppuccin', detail: 'Soft pastel — Latte and Mocha', light: ['#eff1f5', '#4c4f69', '#8839ef'], dark: ['#1e1e2e', '#cdd6f4', '#cba6f7'] },
+  { id: 'gruvbox', name: 'Gruvbox', detail: 'Warm retro earth tones', light: ['#fbf1c7', '#3c3836', '#076678'], dark: ['#282828', '#ebdbb2', '#8ec07c'] },
   { id: 'solarized', name: 'Solarized', detail: 'Balanced low-glare contrast', light: ['#fdf6e3', '#3d535b', '#1f78b4'], dark: ['#002b36', '#a4b1b1', '#3aa0e0'] },
-  { id: 'dracula', name: 'Dracula', detail: 'High-contrast purple on charcoal', light: ['#fbfaf7', '#2b2a33', '#6f4fd0'], dark: ['#282a36', '#f2f2ee', '#bd93f9'] }
+  { id: 'dracula', name: 'Dracula', detail: 'High-contrast purple on charcoal', light: ['#fbfaf7', '#2b2a33', '#6f4fd0'], dark: ['#282a36', '#f8f8f2', '#bd93f9'] },
+  { id: 'zeron', name: 'Zeron', detail: 'Frosted neutrals with a violet accent', light: ['#ffffff', '#303035', '#5b43e8'], dark: ['#060606', '#e8e8ea', '#8b7cf6'] },
+  { id: 'midnight', name: 'Midnight', detail: "Always dark, with Zeron's violet glow", light: ['#0b0912', '#ece8f7', '#a78bfa'], dark: ['#050408', '#f3f0fa', '#8b7cf6'] },
+  { id: 'tokyo-night', name: 'Tokyo Night', detail: 'Neon city blues on deep indigo', light: ['#d5d6db', '#343b59', '#34548a'], dark: ['#1a1b26', '#c0caf5', '#7aa2f7'] },
+  { id: 'github', name: 'GitHub', detail: 'Crisp developer neutrals and blue', light: ['#ffffff', '#1f2328', '#0969da'], dark: ['#0d1117', '#e6edf3', '#2f81f7'] },
+  { id: 'ayu', name: 'Ayu', detail: 'Warm amber on soft graphite', light: ['#fcfcfc', '#5c6166', '#f29718'], dark: ['#10141c', '#bfbdb6', '#e6b450'] },
+  { id: 'rose-pine', name: 'Rosé Pine', detail: 'Muted rose, pine and iris', light: ['#faf4ed', '#575279', '#907aa9'], dark: ['#232136', '#e0def4', '#c4a7e7'] },
+  { id: 'one-dark-pro', name: 'One Dark Pro', detail: 'Balanced charcoal and blue', light: ['#fafafa', '#282c34', '#4078f2'], dark: ['#282c34', '#abb2bf', '#528bff'] },
+  { id: 'night-owl', name: 'Night Owl', detail: 'Deep navy with vivid syntax', light: ['#fbfbfb', '#403f53', '#4876d6'], dark: ['#011627', '#d6deeb', '#82aaff'] },
+  { id: 'synthwave-84', name: "SynthWave '84", detail: 'Neon pink and retro glow', light: ['#fdf7ff', '#262335', '#c93a9e'], dark: ['#262335', '#ffffff', '#ff7edb'] },
+  { id: 'cobalt2', name: 'Cobalt2', detail: 'Deep ocean blue and amber', light: ['#f7fbff', '#193549', '#c99700'], dark: ['#193549', '#ffffff', '#ffc600'] },
+  { id: 'andromeda', name: 'Andromeda', detail: 'Mint accent on cosmic grey', light: ['#f7fbfa', '#23262e', '#00a896'], dark: ['#23262e', '#d5ced9', '#00e8c6'] }
 ]
 export type MessageSize = 'compact' | 'default' | 'large'
+/** How a human message is presented in the transcript. */
+export type UserMessageVariant = 'centered' | 'legacy'
+
+/**
+ * Interface typeface. Only the sans/interface family is swappable — code, diffs
+ * and terminal output stay on IBM Plex Mono (see styles.css).
+ */
+export type InterfaceFont = 'inter' | 'inter-static' | 'geist' | 'geist-serif' | 'sentient' | 'arial'
+
+export interface FontMeta {
+  id: InterfaceFont
+  name: string
+  detail: string
+  /** Full CSS stack written to --font-ui, including the fallbacks. */
+  stack: string
+}
+
+export const INTERFACE_FONTS: readonly FontMeta[] = [
+  {
+    id: 'inter',
+    name: 'Inter Variable',
+    detail: 'The default face — neutral, even and legible at every size',
+    stack: '"Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+  },
+  {
+    id: 'inter-static',
+    name: 'Inter',
+    detail: 'The classic static cut — four pinned weights instead of the variable axis',
+    stack: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+  },
+  {
+    id: 'geist',
+    name: 'Geist',
+    detail: "Vercel's sans — crisp, geometric and compact",
+    stack: '"Geist Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+  },
+  {
+    id: 'geist-serif',
+    name: 'Geist Serif',
+    detail: "Vercel's serif companion to Geist — an editorial tone across the UI",
+    stack: '"Geist Serif", Georgia, "Times New Roman", serif'
+  },
+  {
+    id: 'sentient',
+    name: 'Sentient',
+    detail: 'A warm Fontshare serif with calligraphic details and a soft rhythm',
+    stack: 'Sentient, Georgia, serif'
+  },
+  {
+    id: 'arial',
+    name: 'Arial',
+    detail: 'The system classic — nothing to download, predictable metrics',
+    stack: 'Arial, Helvetica, sans-serif'
+  }
+]
+
 export type ToolActivityDisplay = 'expanded' | 'compact' | 'hidden'
 export type ModelSelectorVariant = 'compact' | 'gallery'
 /**
@@ -60,6 +144,8 @@ export interface Preferences {
   /** Named palette; light/dark is chosen separately by `theme`. */
   themeId: ThemeId
   messageSize: MessageSize
+  /** Centered transcript block (default) or the original right-aligned bubble. */
+  userMessageVariant: UserMessageVariant
   reducedMotion: boolean
   autoScroll: boolean
   sendOnEnter: boolean
@@ -101,6 +187,8 @@ export interface Preferences {
    * scales while spacing, radii and icons stay fixed. See DESIGN.md.
    */
   interfaceFontSize: number
+  /** Interface typeface; drives --font-ui. See INTERFACE_FONTS. */
+  interfaceFont: InterfaceFont
   /** Display name shown in the window's titlebar strip. */
   appName: string
   /**
@@ -123,6 +211,7 @@ export const defaults: Preferences = {
   theme: 'system',
   themeId: 'default',
   messageSize: 'default',
+  userMessageVariant: 'centered',
   reducedMotion: false,
   autoScroll: true,
   sendOnEnter: true,
@@ -140,6 +229,7 @@ export const defaults: Preferences = {
   transparencyEnabled: false,
   transparency: 50,
   interfaceFontSize: 13,
+  interfaceFont: 'inter',
   appName: DEFAULT_APP_NAME,
   notifyOnFinish: true,
   desktopNotifications: true
@@ -155,6 +245,11 @@ export function normalizeFontSize(value: number | undefined | null): number {
   return Number.isFinite(value)
     ? Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, Math.round((value as number) * 2) / 2))
     : defaults.interfaceFontSize
+}
+
+/** Unknown or legacy font ids fall back to Inter. */
+export function normalizeInterfaceFont(value: string | undefined | null): InterfaceFont {
+  return INTERFACE_FONTS.some((font) => font.id === value) ? (value as InterfaceFont) : defaults.interfaceFont
 }
 
 /** Normalize the app title; empty/whitespace falls back to default. */
@@ -174,6 +269,7 @@ export function loadPreferences(): Preferences {
       ...defaults,
       ...stored,
       themeId: THEMES.some((t) => t.id === stored.themeId) ? (stored.themeId as ThemeId) : 'default',
+      userMessageVariant: stored.userMessageVariant === 'legacy' ? 'legacy' : 'centered',
       toolActivityDisplay: stored.toolActivityDisplay === 'expanded' || stored.toolActivityDisplay === 'hidden' ? stored.toolActivityDisplay : 'compact',
       modelSelectorVariant: stored.modelSelectorVariant === 'gallery' ? 'gallery' : 'compact',
       composerVariant: stored.composerVariant === 'footer' ? 'footer' : 'classic',
@@ -192,6 +288,7 @@ export function loadPreferences(): Preferences {
       transparencyEnabled: stored.transparencyEnabled !== false,
       transparency: normalizeTransparency(stored.transparency),
       interfaceFontSize: normalizeFontSize(stored.interfaceFontSize),
+      interfaceFont: normalizeInterfaceFont(stored.interfaceFont),
       appName: normalizeAppName(stored.appName ?? defaults.appName),
       notifyOnFinish: stored.notifyOnFinish !== false,
       desktopNotifications: stored.desktopNotifications !== false
@@ -274,4 +371,14 @@ export function applyTheme(theme: ThemePreference, themeId: ThemeId = 'default')
  */
 export function applyFontSize(size: number): void {
   document.documentElement.style.setProperty('--ui-font-size', `${normalizeFontSize(size)}px`)
+}
+
+/**
+ * Apply the interface typeface. --font-ui is the only variable that moves;
+ * --font-sans (and therefore Tailwind's font-sans utility) follows it, so
+ * mono content and layout geometry are untouched.
+ */
+export function applyInterfaceFont(font: InterfaceFont): void {
+  const stack = INTERFACE_FONTS.find((option) => option.id === font)?.stack ?? INTERFACE_FONTS[0].stack
+  document.documentElement.style.setProperty('--font-ui', stack)
 }

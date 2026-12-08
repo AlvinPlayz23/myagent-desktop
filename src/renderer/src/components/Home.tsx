@@ -14,11 +14,13 @@ import { BLOOM_FAST, EASE_OUT } from '../motion'
 interface Props {
   loading: boolean
   fatal: string | null
-  projects: { cwd: string; name: string }[]
+  projects: { cwd: string; name: string; explicit?: boolean }[]
   selected: string | null
   appName: string
   onSelect(cwd: string): void
   onAddProject(): void
+  /** Drop a project from the composer's project settings menu. */
+  onRemoveProject?(cwd: string): void
   onSend(content: ContentBlock[], model?: string, effort?: ReasoningEffort): Promise<void>
   onRetry(): void
   providers: ProvidersInfo
@@ -39,7 +41,7 @@ interface Props {
 function Home(props: Props): JSX.Element {
   const {
     loading, fatal, projects, selected, appName,
-    onSelect, onAddProject, onSend, onRetry,
+    onSelect, onAddProject, onRemoveProject, onSend, onRetry,
     providers, onDiscoverModels, notice, onDismissNotice,
     sendOnEnter, modelSelectorVariant, effortSelectorVariant, composerVariant, onCommand,
     recentSessions = [], onOpenSession
@@ -218,6 +220,7 @@ function Home(props: Props): JSX.Element {
                 projects={projects}
                 onSelectProject={onSelect}
                 onAddProject={onAddProject}
+                onRemoveProject={onRemoveProject}
                 onCommand={onCommand}
               />
             </div>

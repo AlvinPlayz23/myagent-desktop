@@ -17,6 +17,88 @@
     U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* ── alternate interface faces ─────────────────────────────────────────────
+   Options for Settings → Typography, picked at runtime by rewriting --font-ui.
+   Only the latin subset is bundled: the interface is latin-only, and every
+   extra subset costs bundle size on a file that is always requested. */
+
+/* Static Inter: the classic cut, four pinned weights instead of the variable
+   axis. Selectable as its own option and the fallback behind Inter Variable. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2") format("woff2");
+}
+
+/* Geist Sans: Vercel's sans, shipped as one variable face by the `geist`
+   package. */
+@font-face {
+  font-family: "Geist Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2")
+    format("woff2-variations");
+}
+
+/* Geist Serif: Vercel's serif, shipped as one variable face by the `geist`
+   package. */
+@font-face {
+  font-family: "Geist Serif";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../../node_modules/geist/dist/fonts/geist-serif/GeistSerifVF.woff2")
+    format("woff2-variations");
+}
+
+/* Sentient (Fontshare) has no npm package and no variable build, so the three
+   weights the interface actually uses are vendored under ./fonts. */
+@font-face {
+  font-family: "Sentient";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/sentient-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sentient";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/sentient-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sentient";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/sentient-700.woff2") format("woff2");
+}
+
 /* IBM Plex Mono for code, diffs and terminal output. Declared here rather than
    imported from @fontsource/ibm-plex-mono so only woff2 is emitted: those
    packages also ship a legacy .woff per weight, which Chromium 130 never
@@ -42,6 +124,13 @@
 
 @custom-variant dark (&:is(.dark, .dark *));
 
+:root {
+  /* Default interface typeface: Inter Variable. Preferences rewrite this at
+     runtime (see applyInterfaceFont in preferences.ts). */
+  --font-ui: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    sans-serif;
+}
+
 /* ── design tokens ─────────────────────────────────────────────────────────
    Restrained neutral surfaces, Inter / IBM Plex Mono, and a 0.5rem base
    radius. Light is default;
@@ -55,8 +144,10 @@
                    no matter what the wallpaper behind the window looks like. */
 
 @theme inline {
-  --font-sans:
-    "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  /* --font-ui is the single switch Settings → Typography rewrites; --font-sans
+     follows it so Tailwind's font-sans utility (and anything inheriting the
+     family) stays in step with the chosen face. */
+  --font-sans: var(--font-ui);
   /* IBM Plex Mono ships as static weights (400/500 are the only ones this UI
      uses), so there is no variable axis to declare here. The fallbacks after it
      cover CJK and symbol ranges Plex omits. */
@@ -403,32 +494,32 @@
 }
 :root.dark[data-theme='nord'] {
   --canvas: #2e3440;
-  --ink: #e5e9f0;
+  --ink: #d8dee9;
   --brand: #88c0d0;
   --brand-foreground: #1c2430;
 }
 :root[data-theme='catppuccin'] {
   --canvas: #eff1f5;
   --ink: #4c4f69;
-  --brand: #1e66f5;
+  --brand: #8839ef;
   --brand-foreground: #ffffff;
 }
 :root.dark[data-theme='catppuccin'] {
   --canvas: #1e1e2e;
   --ink: #cdd6f4;
-  --brand: #89b4fa;
+  --brand: #cba6f7;
   --brand-foreground: #11111b;
 }
 :root[data-theme='gruvbox'] {
   --canvas: #fbf1c7;
   --ink: #3c3836;
-  --brand: #9d5f0b;
+  --brand: #076678;
   --brand-foreground: #fbf1c7;
 }
 :root.dark[data-theme='gruvbox'] {
   --canvas: #282828;
   --ink: #ebdbb2;
-  --brand: #fabd2f;
+  --brand: #8ec07c;
   --brand-foreground: #282828;
 }
 :root[data-theme='solarized'] {
@@ -451,9 +542,142 @@
 }
 :root.dark[data-theme='dracula'] {
   --canvas: #282a36;
-  --ink: #f2f2ee;
+  --ink: #f8f8f2;
   --brand: #bd93f9;
   --brand-foreground: #1d1e28;
+}
+:root[data-theme='zeron'] {
+  --canvas: #ffffff;
+  --ink: #303035;
+  --brand: #5b43e8;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='zeron'] {
+  --canvas: #060606;
+  --ink: #e8e8ea;
+  --brand: #8b7cf6;
+  --brand-foreground: #0b0b0f;
+}
+/* Midnight is intentionally dark in both modes. */
+:root[data-theme='midnight'] {
+  --canvas: #0b0912;
+  --ink: #ece8f7;
+  --brand: #a78bfa;
+  --brand-foreground: #0b0912;
+}
+:root.dark[data-theme='midnight'] {
+  --canvas: #050408;
+  --ink: #f3f0fa;
+  --brand: #8b7cf6;
+  --brand-foreground: #050408;
+}
+:root[data-theme='tokyo-night'] {
+  --canvas: #d5d6db;
+  --ink: #343b59;
+  --brand: #34548a;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='tokyo-night'] {
+  --canvas: #1a1b26;
+  --ink: #c0caf5;
+  --brand: #7aa2f7;
+  --brand-foreground: #15161e;
+}
+:root[data-theme='github'] {
+  --canvas: #ffffff;
+  --ink: #1f2328;
+  --brand: #0969da;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='github'] {
+  --canvas: #0d1117;
+  --ink: #e6edf3;
+  --brand: #2f81f7;
+  --brand-foreground: #0d1117;
+}
+:root[data-theme='ayu'] {
+  --canvas: #fcfcfc;
+  --ink: #5c6166;
+  --brand: #f29718;
+  --brand-foreground: #1a1a1a;
+}
+:root.dark[data-theme='ayu'] {
+  --canvas: #10141c;
+  --ink: #bfbdb6;
+  --brand: #e6b450;
+  --brand-foreground: #10141c;
+}
+:root[data-theme='rose-pine'] {
+  --canvas: #faf4ed;
+  --ink: #575279;
+  --brand: #907aa9;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='rose-pine'] {
+  --canvas: #232136;
+  --ink: #e0def4;
+  --brand: #c4a7e7;
+  --brand-foreground: #1f1d2e;
+}
+:root[data-theme='one-dark-pro'] {
+  --canvas: #fafafa;
+  --ink: #282c34;
+  --brand: #4078f2;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='one-dark-pro'] {
+  --canvas: #282c34;
+  --ink: #abb2bf;
+  --brand: #528bff;
+  --brand-foreground: #ffffff;
+}
+:root[data-theme='night-owl'] {
+  --canvas: #fbfbfb;
+  --ink: #403f53;
+  --brand: #4876d6;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='night-owl'] {
+  --canvas: #011627;
+  --ink: #d6deeb;
+  --brand: #82aaff;
+  --brand-foreground: #0b1220;
+}
+:root[data-theme='synthwave-84'] {
+  --canvas: #fdf7ff;
+  --ink: #262335;
+  --brand: #c93a9e;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='synthwave-84'] {
+  --canvas: #262335;
+  --ink: #ffffff;
+  --brand: #ff7edb;
+  --brand-foreground: #1a1020;
+}
+:root[data-theme='cobalt2'] {
+  --canvas: #f7fbff;
+  --ink: #193549;
+  --brand: #c99700;
+  --brand-foreground: #193549;
+}
+:root.dark[data-theme='cobalt2'] {
+  --canvas: #193549;
+  --ink: #ffffff;
+  --brand: #ffc600;
+  --brand-foreground: #193549;
+}
+:root[data-theme='andromeda'] {
+  --canvas: #f7fbfa;
+  --ink: #23262e;
+  --brand: #00a896;
+  --brand-foreground: #10201d;
+}
+:root.dark[data-theme='andromeda'] {
+  --canvas: #23262e;
+  --ink: #d5ced9;
+  --brand: #00e8c6;
+  --brand-foreground: #10201d;
 }
 
 /* ── Derived palette (shared by every theme) ───────────────────────────── */
@@ -2294,4 +2518,185 @@
 ::highlight(chat-find-current) {
   background-color: var(--foreground);
   color: var(--background);
+}
+
+/* ── Context meter ────────────────────────────────────────────────────────
+   The animations of the supplied context meter, worn by ContextViewer. The
+   field is one dot per slice of the window; a dot never moves, so compacting
+   only changes which kind each index belongs to and that colour change — a
+   solid colour growing over the old one, spread along the changed indices —
+   is the ripple. The empty room is a faint wash. Colours come from --foreground
+   and --primary so every theme and both modes work. */
+.ctx-grid {
+  --ctx-empty: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --ctx-k-system: var(--foreground);
+  --ctx-k-agents: color-mix(in srgb, var(--foreground) 70%, transparent);
+  --ctx-k-tools: color-mix(in srgb, var(--foreground) 50%, transparent);
+  --ctx-k-chat: var(--primary);
+}
+
+.ctx-dot {
+  display: block;
+  border-radius: 2px;
+  background: var(--ctx-empty);
+  transition:
+    background-color 260ms ease,
+    opacity 220ms ease;
+}
+
+.ctx-dot[data-kind='system'] {
+  background: var(--ctx-k-system);
+}
+.ctx-dot[data-kind='agents'] {
+  background: var(--ctx-k-agents);
+}
+.ctx-dot[data-kind='tools'] {
+  background: var(--ctx-k-tools);
+}
+.ctx-dot[data-kind='conversation'] {
+  background: var(--ctx-k-chat);
+}
+
+/* Pointing at a kind: it holds, the rest fall back. */
+.ctx-dot[data-dim] {
+  opacity: 0.22;
+}
+
+/* A dot changing kind never blends two colours: one solid colour grows over
+   the other, from nothing to the full dot. Filling, the new colour grows in
+   over the old; draining, the old colour shrinks away and leaves the empty dot
+   behind it. */
+.ctx-dot[data-swap] {
+  position: relative;
+}
+.ctx-dot[data-swap]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  animation: 340ms cubic-bezier(0.34, 1.2, 0.64, 1) both;
+  animation-delay: inherit;
+}
+.ctx-dot[data-swap='fill'] {
+  background: var(--ctx-was);
+}
+.ctx-dot[data-swap='fill']::after {
+  background: var(--ctx-now);
+  animation-name: ctx-grow;
+}
+.ctx-dot[data-swap='drain']::after {
+  background: var(--ctx-was);
+  animation-name: ctx-shrink;
+  animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.4);
+  animation-duration: 240ms;
+}
+
+/* The field gives under the press: down to its floor at 38%, a touch past on
+   the way back. a/b flips per press so the keyframes restart. */
+.ctx-grid[data-wave='a'] {
+  animation: ctx-press-a 760ms cubic-bezier(0.33, 0, 0.2, 1) both;
+}
+.ctx-grid[data-wave='b'] {
+  animation: ctx-press-b 760ms cubic-bezier(0.33, 0, 0.2, 1) both;
+}
+
+/* The odometer: each digit a wheel, a window one line tall. */
+.ctx-num {
+  position: relative;
+  font-variant-numeric: proportional-nums;
+}
+.ctx-roll {
+  display: inline-flex;
+  line-height: 1;
+}
+.ctx-wheel {
+  position: relative;
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+}
+.ctx-digit {
+  display: block;
+  line-height: 1.15em;
+}
+.ctx-sym {
+  line-height: 1.15em;
+}
+
+/* The kind chips: they give a little under the pointer, keyed to data-on rather
+   than :hover so pointing at the field presses its chip too. */
+.ctx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline: -6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: transparent;
+  transition:
+    background-color 160ms ease,
+    scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ctx-chip[data-on] {
+  background: var(--hover);
+  scale: 0.975;
+}
+
+.ctx-act:active {
+  scale: 0.96;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctx-dot {
+    transition-duration: 1ms;
+    transition-delay: 0ms !important;
+  }
+  .ctx-grid[data-wave] {
+    animation: none;
+  }
+  .ctx-chip,
+  .ctx-act {
+    scale: 1 !important;
+  }
+}
+
+@keyframes ctx-grow {
+  from {
+    scale: 0;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes ctx-shrink {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 0;
+  }
+}
+@keyframes ctx-press-a {
+  0%,
+  100% {
+    scale: 1;
+  }
+  38% {
+    scale: 0.965;
+  }
+  72% {
+    scale: 1.01;
+  }
+}
+@keyframes ctx-press-b {
+  0%,
+  100% {
+    scale: 1;
+  }
+  38% {
+    scale: 0.965;
+  }
+  72% {
+    scale: 1.01;
+  }
 }
