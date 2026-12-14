@@ -170,14 +170,32 @@ variant, `currentColor`, stroke 1.5 beside regular text and 1.75–2 on small or
 filled controls. Shared glyphs live in `components/ui/icons.tsx`. No inline
 icon SVGs and no other icon library.
 
+## Navigation
+
+`Settings → Navigation` picks one of two mutually exclusive models. The
+`sidebar` mode keeps the persistent, collapsible rail and leaves the titlebar
+free; the strip then shows the open session's project avatar and title. The
+`tabs` mode removes the rail entirely and uses the titlebar tab strip as the
+navigation; a `ListIcon` button beside the app name toggles `SessionsPage.tsx`,
+a full content-plane browser (never a popover) scoped to one project folder at
+a time. Its folder selector defaults to the session in view (or the Home
+selection), so only that folder's sessions mount; inside it are search, a
+Recent / Working / Archived segmented filter, one sticky project header built
+from `ProjectAvatar`, and ←/→/↑/↓/Enter/Escape keyboard handling. Rows are
+memoised so cursor movement repaints only the two rows that changed. `mod+b`
+follows the active model: it collapses the rail or toggles the sessions page.
+Opening a session, going Home, composing from the page, or switching to sidebar
+mode always closes the page.
+
 ## Session tabs
 
 `TabBar.tsx` is a real `tablist`: roving tabindex, ←/→/Home/End move focus,
-Enter/Space select, Delete/Backspace and middle-click close. The leading glyph
-is the session status (message icon, spinner in `--busy` while running) and
-swaps with the close button on hover/focus. Tabs shrink from 200px to 116px,
-then move into the `+N` overflow menu; capacity is measured from the strip's
-width. The active pill slides between tabs with a shared `layoutId`.
+Enter/Space select, Delete/Backspace and middle-click close. Each tab leads with
+the project's `ProjectAvatar`, then the session status (pin, spinner in `--busy`
+while running) which swaps with the close button on hover/focus. The tab is a
+24px pill with a hairline inset ring in the OpenCode v2 style. Tabs shrink from
+200px to 128px, then move into the `+N` overflow menu; capacity is measured from
+the strip's width. The active pill slides between tabs with a shared `layoutId`.
 
 ## Settings
 

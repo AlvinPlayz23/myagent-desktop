@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { AiBrain01, Archive01, ArchiveRestore, Cancel01, InformationCircle, Keyboard01, LayoutAlignLeft, Message01, PaintBoard, Search01 } from './ui/icons'
 import type { ConnState } from '../state'
-import { THEMES, INTERFACE_FONTS, normalizeAppName, normalizeFontSize, type ThemeId, type Preferences, type ThemePreference, type MessageSize, type UserMessageVariant, type InterfaceFont, type ToolActivityDisplay, type ModelSelectorVariant, type ComposerVariant, type EffortSelectorVariant, type SidebarVariant, type RunIndicatorStyle, type SidebarRunColor, type OrbVariant, ORB_VARIANTS } from '../preferences'
+import { THEMES, INTERFACE_FONTS, normalizeAppName, normalizeFontSize, type ThemeId, type Preferences, type ThemePreference, type MessageSize, type UserMessageVariant, type InterfaceFont, type ToolActivityDisplay, type ModelSelectorVariant, type ComposerVariant, type EffortSelectorVariant, type SidebarVariant, type NavigationMode, type RunIndicatorStyle, type SidebarRunColor, type OrbVariant, ORB_VARIANTS } from '../preferences'
 import type { ProviderInput, ProvidersInfo, SessionMeta } from '../../../shared/protocol'
 import { cn } from '../util'
 import { Switch } from './ui/switch'
@@ -11,6 +11,7 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from './u
 import { shortcuts, shortcutCategories, formatCombo } from '../shortcuts'
 import ProviderManager from './ProviderManager'
 import Orb from './Orb'
+import RunIndicator from './RunIndicator'
 import { SettingsHeader, SettingsRow, SettingsSection, SETTINGS_PAGE_CLASS } from './SettingsKit'
 
 interface Props {
@@ -42,52 +43,56 @@ const themeOptions: Array<{ value: ThemeId; title: string }> = THEMES.map((theme
   title: theme.name
 }))
 
-const fontOptions: Array<{ value: InterfaceFont; title: string; detail: string }> = INTERFACE_FONTS.map((font) => ({
+const fontOptions: Array<{ value: InterfaceFont; title: string }> = INTERFACE_FONTS.map((font) => ({
   value: font.id,
-  title: font.name,
-  detail: ''
+  title: font.name
 }))
 
-const sizes: Array<{ value: MessageSize; title: string; detail: string }> = [
-  { value: 'compact', title: 'Compact', detail: 'Tighter line spacing, more in view' },
-  { value: 'default', title: 'Default', detail: 'Balanced reading scale' },
-  { value: 'large', title: 'Large', detail: 'Comfortable presentation' }
+const sizes: Array<{ value: MessageSize; title: string }> = [
+  { value: 'compact', title: 'Compact' },
+  { value: 'default', title: 'Default' },
+  { value: 'large', title: 'Large' }
 ]
 
-const userMessageVariants: Array<{ value: UserMessageVariant; title: string; detail: string }> = [
-  { value: 'centered', title: 'Centered', detail: 'Full-width message block in the transcript' },
-  { value: 'legacy', title: 'Legacy bubble', detail: 'The original right-aligned message bubble' }
+const userMessageVariants: Array<{ value: UserMessageVariant; title: string }> = [
+  { value: 'centered', title: 'Centered' },
+  { value: 'legacy', title: 'Right side' }
 ]
 
-const toolDisplays: Array<{ value: ToolActivityDisplay; title: string; detail: string }> = [
-  { value: 'expanded', title: 'Expanded', detail: 'Every tool execution as its own card' },
-  { value: 'compact', title: 'Compact', detail: 'Tools inline while running; fold when done' },
-  { value: 'hidden', title: 'Hidden', detail: 'Quiet chat stream; only show failures' }
+const toolDisplays: Array<{ value: ToolActivityDisplay; title: string }> = [
+  { value: 'expanded', title: 'Expanded' },
+  { value: 'compact', title: 'Compact' },
+  { value: 'hidden', title: 'Hidden' }
 ]
 
-const composerVariants: Array<{ value: ComposerVariant; title: string; detail: string }> = [
-  { value: 'classic', title: 'Classic', detail: 'Model, effort and attach live inside the input card' },
-  { value: 'footer', title: 'Footer', detail: 'Input card above a bar with permissions, project, branch and model' }
+const composerVariants: Array<{ value: ComposerVariant; title: string }> = [
+  { value: 'classic', title: 'Classic' },
+  { value: 'footer', title: 'Footer' }
 ]
 
-const modelSelectorVariants: Array<{ value: ModelSelectorVariant; title: string; detail: string }> = [
-  { value: 'compact', title: 'Compact', detail: 'Classic dropdown with search and provider cycler' },
-  { value: 'gallery', title: 'Gallery', detail: 'Provider rail with Quick Search and radio rows' }
+const modelSelectorVariants: Array<{ value: ModelSelectorVariant; title: string }> = [
+  { value: 'compact', title: 'Compact' },
+  { value: 'gallery', title: 'Gallery' }
 ]
 
-const effortSelectorVariants: Array<{ value: EffortSelectorVariant; title: string; detail: string }> = [
-  { value: 'slider', title: 'Slider', detail: 'Single rail — drag or step through every reasoning level' },
-  { value: 'chips', title: 'Chips', detail: 'Click the control to cycle levels; right-click opens the JellyRadio row with every level visible' }
+const effortSelectorVariants: Array<{ value: EffortSelectorVariant; title: string }> = [
+  { value: 'slider', title: 'Slider' },
+  { value: 'chips', title: 'Chips' }
 ]
 
-const sidebarVariants: Array<{ value: SidebarVariant; title: string; detail: string }> = [
-  { value: 'inbox', title: 'Inbox', detail: 'Flat filtered list with project picker and live-run pinning' },
-  { value: 'grouped', title: 'Grouped', detail: 'All folders in one place with expandable project sections' }
+const sidebarVariants: Array<{ value: SidebarVariant; title: string }> = [
+  { value: 'inbox', title: 'Inbox' },
+  { value: 'grouped', title: 'Grouped' }
+]
+
+const navigationModes: Array<{ value: NavigationMode; title: string }> = [
+  { value: 'sidebar', title: 'Sidebar rail' },
+  { value: 'tabs', title: 'Top tabs + Sessions page' }
 ]
 
 /** A flat settings row whose control is the app's own select. The section label
- *  already names the setting, so the row carries only the selected option's
- *  explanation rather than repeating that name twice. */
+ *  already names the setting, so the control hugs its own value instead of
+ *  reserving a fixed column. */
 function SelectRow<T extends string>({
   title,
   options,
@@ -95,17 +100,15 @@ function SelectRow<T extends string>({
   onSelect
 }: {
   title: string
-  options: ReadonlyArray<{ value: T; title: string; detail?: string }>
+  options: ReadonlyArray<{ value: T; title: string }>
   current: T
   onSelect(value: T): void
 }): JSX.Element {
-  const active = options.find((item) => item.value === current)
   return (
     <SettingsRow
       title={title}
-      description={active?.detail}
       control={
-        <div className="w-48 shrink-0">
+        <div className="shrink-0">
           <Select
             value={current}
             onValueChange={(value) => {
@@ -117,13 +120,10 @@ function SelectRow<T extends string>({
             <SelectTrigger aria-label={title} size="sm" className="h-8 rounded-md text-ui-sm">
               <SelectValue />
             </SelectTrigger>
-            <SelectPopup className="w-64">
+            <SelectPopup>
               {options.map((item) => (
                 <SelectItem key={item.value} value={item.value} label={item.title}>
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate text-ui-sm font-medium text-foreground">{item.title}</span>
-                    <span className="text-pretty text-ui-xs leading-snug text-foreground-subtle">{item.detail}</span>
-                  </span>
+                  <span className="truncate text-ui-sm text-foreground">{item.title}</span>
                 </SelectItem>
               ))}
             </SelectPopup>
@@ -143,18 +143,16 @@ function PreviewSelectRow<T extends string>({
   renderPreview
 }: {
   title: string
-  options: ReadonlyArray<{ value: T; title: string; detail?: string }>
+  options: ReadonlyArray<{ value: T; title: string }>
   current: T
   onSelect(value: T): void
   renderPreview(value: T): React.ReactNode
 }): JSX.Element {
-  const active = options.find((item) => item.value === current)
   return (
     <SettingsRow
       title={title}
-      description={active?.detail}
       control={
-        <div className="w-48 shrink-0">
+        <div className="shrink-0">
           <Select
             value={current}
             onValueChange={(value) => {
@@ -177,17 +175,12 @@ function PreviewSelectRow<T extends string>({
                 }}
               </SelectValue>
             </SelectTrigger>
-            <SelectPopup className="w-64">
+            <SelectPopup>
               {options.map((item) => (
                 <SelectItem key={item.value} value={item.value} label={item.title}>
                   <span className="flex min-w-0 items-center gap-2">
                     {renderPreview(item.value)}
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate text-ui-sm font-medium text-foreground">{item.title}</span>
-                      {item.detail && (
-                        <span className="text-pretty text-ui-xs leading-snug text-foreground-subtle">{item.detail}</span>
-                      )}
-                    </span>
+                    <span className="truncate text-ui-sm text-foreground">{item.title}</span>
                   </span>
                 </SelectItem>
               ))}
@@ -213,6 +206,7 @@ const workingOrbOptions: Array<{ value: OrbVariant; title: string }> = ORB_VARIA
 }))
 
 const indicatorOptions: Array<{ value: RunIndicatorStyle; title: string }> = [
+  { value: 'pixel', title: 'Pixel grid' },
   ...workingOrbOptions,
   { value: 'color', title: 'Color dot' }
 ]
@@ -277,7 +271,7 @@ interface SettingsSearchEntry {
 
 const settingsPages: Record<SectionId, { page: string; group: string }> = {
   appearance: { page: 'Appearance', group: 'Preferences' },
-  sidebar: { page: 'Sidebar', group: 'Preferences' },
+  sidebar: { page: 'Navigation', group: 'Preferences' },
   chat: { page: 'Chat', group: 'Preferences' },
   providers: { page: 'Providers', group: 'Services' },
   archive: { page: 'Archive', group: 'Services' },
@@ -320,7 +314,8 @@ const settingsSearchIndex: SettingsSearchEntry[] = [
   searchEntry('appearance', 'Window & Interface', 'Interface size', 'Scale all interface text. Spacing, radii, and icons stay fixed.', undefined, ['Small', 'Large', '12px', '18px']),
   searchEntry('appearance', 'Window & Interface', 'App title', 'Custom label displayed in the desktop window titlebar strip.', undefined, ['App name', 'Title']),
 
-  searchEntry('sidebar', 'Sidebar', 'Sidebar', 'Choose how sessions are listed and how running work is shown.'),
+  searchEntry('sidebar', 'Navigation', 'Navigation', 'Choose whether sessions live in a sidebar rail or in the top tab strip with a sessions page.'),
+  searchEntry('sidebar', 'Navigation', 'Navigation style', 'Pick a persistent sidebar rail, or top tabs with a full sessions page opened from a button.', navigationModes, ['Tabs', 'Sidebar', 'Sessions page', 'OpenCode']),
   searchEntry('sidebar', 'Layout', 'Sidebar layout', 'Choose how sessions are listed in the sidebar.', sidebarVariants),
   searchEntry('sidebar', 'Running indicator', 'Indicator style', 'Choose how running sessions are marked in the sidebar and tabs.', indicatorOptions),
   searchEntry('sidebar', 'Running indicator color', 'Sidebar color', 'Choose the color for running session indicators in both the sidebar and tabs.', sidebarRunColorOptions),
@@ -385,7 +380,7 @@ export default function Settings({
       group: 'Preferences',
       items: [
         { id: 'appearance' as const, label: 'Appearance', icon: PaintBoard },
-        { id: 'sidebar' as const, label: 'Sidebar', icon: LayoutAlignLeft },
+        { id: 'sidebar' as const, label: 'Navigation', icon: LayoutAlignLeft },
         { id: 'chat' as const, label: 'Chat', icon: Message01 }
       ]
     },
@@ -725,7 +720,28 @@ export default function Settings({
 
             {section === 'sidebar' && (
               <>
-                <SettingsHeader title="Sidebar" description="Choose how sessions are listed and how running work is shown." />
+                <SettingsHeader title="Navigation" description="Choose how sessions are reached and how running work is shown." />
+
+                <SettingsSection title="Session list">
+                  <SelectRow
+                    title="Navigation style"
+                    options={navigationModes}
+                    current={preferences.navigationMode}
+                    onSelect={(navigationMode) => onChange({ navigationMode })}
+                  />
+                  <SettingsRow
+                    title={
+                      preferences.navigationMode === 'tabs'
+                        ? 'Top tabs and the sessions page'
+                        : 'Sidebar rail'
+                    }
+                    description={
+                      preferences.navigationMode === 'tabs'
+                        ? 'Open sessions live in the titlebar tabs. The Sessions button opens a full-page browser with Recent, Working and Archived sections.'
+                        : 'A persistent, collapsible rail lists every session and project. The titlebar stays free of session tabs.'
+                    }
+                  />
+                </SettingsSection>
 
                 <SettingsSection title="Layout">
                   <SelectRow
@@ -749,7 +765,10 @@ export default function Settings({
                           style={{ backgroundColor: sidebarRunColors.find((color) => color.id === preferences.sidebarRunColor)?.value }}
                         />
                       ) : (
-                        <Orb variant={value} size={16} className="shrink-0" />
+                        <RunIndicator
+                          variant={value}
+                          color={sidebarRunColors.find((color) => color.id === preferences.sidebarRunColor)?.value}
+                        />
                       )
                     }
                   />

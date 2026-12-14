@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { WorkspaceDirEntry } from '../../../shared/protocol'
 import { api } from '../api'
 import { baseName, cn } from '../util'
-import { ChevronRight, File01, Folder01, Loading03, Refresh01 } from './ui/icons'
+import { ChevronRight, Folder01, Loading03, Refresh01 } from './ui/icons'
+import FileIcon from './FileIcon'
 
 interface Props {
   cwd: string | null
@@ -89,7 +90,7 @@ function DirList({
             style={{ paddingLeft: 8 + depth * 12 }}
           >
             <span className="size-3 shrink-0" aria-hidden />
-            <File01 size={14} strokeWidth={1.6} className="shrink-0 text-foreground-subtlest" aria-hidden />
+            <FileIcon path={entry.path} type="file" size={16} className="shrink-0" />
             <span className="min-w-0 truncate">{entry.name}</span>
           </button>
         )
@@ -133,7 +134,7 @@ function DirRow({
           )}
           aria-hidden
         />
-        <Folder01 size={14} strokeWidth={1.6} className="shrink-0 text-foreground-subtlest" aria-hidden />
+        <FileIcon path={entry.path} type="directory" expanded={open} size={16} className="shrink-0" />
         <span className="min-w-0 truncate">{entry.name}</span>
       </button>
       {open && (
@@ -162,7 +163,7 @@ export default function FileTree({ cwd, activePath, onOpenFile }: Props): JSX.El
   if (!cwd) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-        <Folder01 size={18} strokeWidth={1.5} className="text-foreground-subtlest" />
+        <Folder01 size={18} strokeWidth={1.5} className="text-foreground-subtlest" aria-hidden />
         <p className="m-0 text-ui-sm text-foreground-subtlest">Open a session to browse its project files.</p>
       </div>
     )
@@ -171,7 +172,7 @@ export default function FileTree({ cwd, activePath, onOpenFile }: Props): JSX.El
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-1.5 border-b border-border-seam px-2">
-        <Folder01 size={14} strokeWidth={1.7} className="shrink-0 text-foreground-subtlest" aria-hidden />
+        <FileIcon path={cwd} type="directory" size={16} className="shrink-0" />
         <span className="min-w-0 flex-1 truncate text-ui-sm font-medium text-foreground">{baseName(cwd)}</span>
         <button
           type="button"

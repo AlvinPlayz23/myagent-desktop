@@ -16,7 +16,8 @@ import {
 } from './ui/icons'
 import type { ChatState } from '../state'
 import { BLOOM_FAST, bloomDown } from '../motion'
-import { baseName, cn } from '../util'
+import { baseName, cn, relTime } from '../util'
+import Slash from './ui/slash'
 
 /**
  * Unified top strip. Owns the window drag region (the TabBar inside it is the
@@ -30,6 +31,8 @@ import { baseName, cn } from '../util'
 interface Props {
   chat: ChatState | null
   title?: string
+  /** Last activity of the open session, shown as an age in the session menu. */
+  modified?: string
   onCompact(): void
   onRename(): void
   onArchive(): void
@@ -127,7 +130,7 @@ function Popover({
 
 function TopBar(props: Props): JSX.Element {
   const {
-    chat, title, onCompact, onRename, onArchive,
+    chat, title, modified, onCompact, onRename, onArchive,
     onToggleDebug, debugOpen, onToggleGit, gitOpen, onToggleFiles, filesOpen, onOpenGitWindow,
     onToggleSubagents, subagentsOpen, runningSubagents,
     onSettings, onHelp
@@ -226,10 +229,25 @@ function TopBar(props: Props): JSX.Element {
               {menuOpen && (
                 <Popover anchorRef={menuRef} width={224}>
                   <div className="mb-1 border-b border-border px-2.5 pb-2 pt-1.5">
-                    <div className="truncate text-ui-caption font-semibold text-foreground">{sessionLabel}</div>
-                    {title && project && (
-                      <div className="mt-0.5 truncate text-ui-sm text-muted-foreground">{project}</div>
-                    )}
+                    <div
+                      className="flex min-w-0 items-baseline text-ui-caption"
+                      title={title && project && title !== project ? `${project} / ${title}` : sessionLabel}
+                    >
+                      {title && project && title !== project ? (
+                        <>
+                          <span className="min-w-0 truncate font-medium text-muted-foreground">{project}</span>
+                          <Slash gap={4} />
+                          <span className="min-w-0 truncate font-semibold text-foreground">{title}</span>
+                        </>
+                      ) : (
+                        <span className="min-w-0 truncate font-semibold text-foreground">{sessionLabel}</span>
+                      )}
+                      {modified && (
+                        <span className="ml-auto shrink-0 pl-2 text-ui-xs tabular-nums text-foreground-subtlest">
+                          {relTime(modified)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <MenuItem
                     icon={<HugeiconsIcon icon={ArrowExpand01Icon} size={15} strokeWidth={1.5} className="shrink-0 text-muted-foreground" aria-hidden />}

@@ -3,7 +3,8 @@ import type { WorkspaceFileContent } from '../../../shared/protocol'
 import { api } from '../api'
 import { FileNavigationProvider } from '../fileNavigation'
 import Markdown from './Markdown'
-import { AlertCircle, Check, Copy01, File01, Folder01, Loading03, Refresh01 } from './ui/icons'
+import { AlertCircle, Check, Copy01, Folder01, Loading03, Refresh01 } from './ui/icons'
+import FileIcon from './FileIcon'
 
 const MAX_RENDERED_LINES = 6000
 
@@ -94,7 +95,7 @@ export default function FilePreview({ cwd, path, name, onOpenFile }: Props): JSX
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-1.5 border-b border-border-seam px-2">
-        <File01 size={14} strokeWidth={1.7} className="shrink-0 text-foreground-subtlest" aria-hidden />
+        <FileIcon path={path} type="file" size={16} className="shrink-0" />
         <span className="min-w-0 flex-1 truncate text-ui-sm font-medium text-foreground" title={path}>
           {name}
         </span>
@@ -145,7 +146,7 @@ export default function FilePreview({ cwd, path, name, onOpenFile }: Props): JSX
         </div>
       ) : content?.kind === 'binary' || content?.kind === 'too-large' ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-          <File01 size={20} strokeWidth={1.5} className="text-foreground-subtlest" />
+          <FileIcon path={path} type="file" size={22} className="text-foreground-subtlest" />
           <p className="m-0 max-w-sm text-ui-sm leading-relaxed text-foreground-subtle">
             {content.kind === 'binary'
               ? `Binary file (${formatBytes(content.size)}).`

@@ -53,7 +53,7 @@ export const shortcuts: Shortcut[] = [
   { id: 'newTask', description: 'Start a new task', combo: 'mod+n', category: 'Navigation', global: true },
   { id: 'commandPalette', description: 'Search sessions, projects and actions', combo: 'mod+k', category: 'Navigation', global: true },
   { id: 'findInTranscript', description: 'Find in conversation', combo: 'mod+f', category: 'Navigation', global: true },
-  { id: 'toggleSidebar', description: 'Toggle the sidebar', combo: 'mod+b', category: 'Navigation', global: true },
+  { id: 'toggleSidebar', description: 'Toggle navigation', combo: 'mod+b', category: 'Navigation', global: true },
   { id: 'focusComposer', description: 'Focus the composer', combo: 'mod+l', category: 'Navigation', global: true },
   { id: 'openSettings', description: 'Open settings', combo: 'mod+,', category: 'Navigation', global: true },
   { id: 'stop', description: 'Stop the active run', combo: 'mod+.', category: 'Agent', global: true },

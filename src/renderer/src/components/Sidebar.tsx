@@ -225,17 +225,13 @@ function Sidebar({
       <ContextMenu
         aria-label="Session actions"
         onAction={(key) => {
-          if (key === 'open') onOpen(session.id)
-          else if (key === 'rename') onRename(session.id, session.title || session.preview || '')
+          if (key === 'rename') onRename(session.id, session.title || session.preview || '')
           else if (key === 'pin') onPin?.(session.id, !isPinned(session.id))
           else if (key === 'archive') onArchive(session.id)
           else if (key === 'restore') onRestore(session.id)
         }}
       >
         <ContextMenuSection title={`session · ${session.id.slice(0, 8)}`}>
-          <ContextMenuItem id="open" icon={ChevronRight}>
-            Open session
-          </ContextMenuItem>
           <ContextMenuItem id="rename" icon={Edit01}>
             Rename
           </ContextMenuItem>
@@ -416,9 +412,10 @@ function Sidebar({
     }
   }, [visibleSessions, archived, collapsed, runningSessions])
 
-  /** Dense single-line session row: title + age. The project name is revealed
-      on hover at the right edge (truncated) so the row stays one line. Branch
-      stays in the tooltip so the row does not turn into a metadata stack. */
+  /** Dense single-line session row: title. The project name is revealed on
+      hover at the right edge (truncated) so the row stays one line; the age
+      lives in the session menu instead. Branch stays in the tooltip so the row
+      does not turn into a metadata stack. */
   const sessionRow = (session: SessionMeta, muted = false): JSX.Element => {
     const running = runningIds.has(session.id)
     const project = knownProjects.find((item) => item.cwd === session.cwd)
@@ -480,9 +477,6 @@ function Sidebar({
                 Working
               </span>
             )}
-            <span className="shrink-0 text-ui-xs leading-[15px] tabular-nums text-foreground-subtlest">
-              {relTime(session.modified)}
-            </span>
             </motion.button>
             {sessionMenu(session)}
           </>

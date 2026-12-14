@@ -1,0 +1,133 @@
+/* Project identity marks — ported from @opencode/ui's project-avatar.
+   The hues are fixed rather than themed: a project's colour is its identity,
+   and it must not change when the user switches palette or light/dark. */
+
+.project-avatar {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.project-avatar-surface {
+  --project-avatar-bg: #5c5c5c;
+  --project-avatar-border: #3a3a3a;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%),
+    var(--project-avatar-bg);
+  box-shadow: inset 0 0 0 0.5px var(--project-avatar-border);
+  color: #fff;
+  font-weight: 530;
+  line-height: 1;
+  letter-spacing: 0.05px;
+  text-transform: uppercase;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.2);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.project-avatar-surface[data-variant='orange'] {
+  --project-avatar-bg: #ee7330;
+  --project-avatar-border: #d16427;
+}
+.project-avatar-surface[data-variant='yellow'] {
+  --project-avatar-bg: #e7af36;
+  --project-avatar-border: #cb9f34;
+}
+.project-avatar-surface[data-variant='cyan'] {
+  --project-avatar-bg: #0096b8;
+  --project-avatar-border: #007d9b;
+}
+.project-avatar-surface[data-variant='green'] {
+  --project-avatar-bg: #2eaf5a;
+  --project-avatar-border: #198b43;
+}
+.project-avatar-surface[data-variant='red'] {
+  --project-avatar-bg: #d92e3c;
+  --project-avatar-border: #b82d35;
+}
+.project-avatar-surface[data-variant='pink'] {
+  --project-avatar-bg: #e4429e;
+  --project-avatar-border: #c83d8b;
+}
+.project-avatar-surface[data-variant='blue'] {
+  --project-avatar-bg: #3250df;
+  --project-avatar-border: #2c47c8;
+}
+.project-avatar-surface[data-variant='purple'] {
+  --project-avatar-bg: #623be2;
+  --project-avatar-border: #5230c2;
+}
+.project-avatar-surface[data-variant='gray'] {
+  --project-avatar-bg: #5c5c5c;
+  --project-avatar-border: #3a3a3a;
+}
+
+/* Dark mode deepens the fill and brightens the ring, matching OpenCode's
+   fixed dark avatar palette. */
+.dark .project-avatar-surface[data-variant='orange'] {
+  --project-avatar-bg: #723d22;
+  --project-avatar-border: #ff8648;
+}
+.dark .project-avatar-surface[data-variant='yellow'] {
+  --project-avatar-bg: #68552b;
+  --project-avatar-border: #e7af36;
+}
+.dark .project-avatar-surface[data-variant='cyan'] {
+  --project-avatar-bg: #005a6e;
+  --project-avatar-border: #0096b8;
+}
+.dark .project-avatar-surface[data-variant='green'] {
+  --project-avatar-bg: #196130;
+  --project-avatar-border: #49c970;
+}
+.dark .project-avatar-surface[data-variant='red'] {
+  --project-avatar-bg: #7a1f23;
+  --project-avatar-border: #d92e3c;
+}
+.dark .project-avatar-surface[data-variant='pink'] {
+  --project-avatar-bg: #8c2d61;
+  --project-avatar-border: #e4429e;
+}
+.dark .project-avatar-surface[data-variant='blue'] {
+  --project-avatar-bg: #263fa9;
+  --project-avatar-border: #7698fd;
+}
+.dark .project-avatar-surface[data-variant='purple'] {
+  --project-avatar-bg: #361f83;
+  --project-avatar-border: #7152f4;
+}
+.dark .project-avatar-surface[data-variant='gray'] {
+  --project-avatar-bg: #5c5c5c;
+  --project-avatar-border: #aeaeae;
+}
+
+.project-avatar-initial {
+  display: block;
+  transform: translateY(-0.5px);
+}
+
+/* A small overlay in the bottom-right corner: a live-run dot, a pin, or an
+   unread marker. The ring punches it out of the tile so it reads as a badge. */
+.project-avatar-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px var(--background);
+  pointer-events: none;
+}

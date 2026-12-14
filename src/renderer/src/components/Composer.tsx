@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Add01Icon, ArrowDown01Icon, ArrowUp02Icon, Attachment01Icon, AudioWave01Icon, Cancel01Icon, Mic01Icon, Shield01Icon, StopIcon as StopIconGlyph } from '@hugeicons/core-free-icons'
-import { AddToList, Folder01, GitBranch01, Robot01, Tick01 } from './ui/icons'
+import { AddToList, Cancel01, Folder01, GitBranch01, Message01, Robot01, Tick01 } from './ui/icons'
 import ProjectMenu, { type ProjectEntry } from './ProjectMenu'
 import ContextViewer from './ContextViewer'
 import FileMentionPopup from './FileMentionPopup'
@@ -14,6 +14,12 @@ import { baseName, cn } from '../util'
 import { commandMatches, parseCommand, type CommandName } from '../commands'
 import { composerFocus } from '../shortcuts'
 import ModelEffortPicker from './ModelEffortPicker'
+import {
+  clearReviewComments,
+  formatReviewComments,
+  removeReviewComment,
+  useReviewComments
+} from '../reviewComments'
 
 // ----------------------------------------------------------------------
 // Physics & Colors
@@ -654,6 +660,8 @@ function Composer({
 
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [activeAttachment, setActiveAttachment] = useState<{ attachment: Attachment; rect: DOMRect } | null>(null)
+  const reviewComments = useReviewComments()
+  const reviewText = formatReviewComments(reviewComments)
 
   // Voice recording & Web Audio API
   const [isRecording, setIsRecording] = useState(false)
@@ -725,15 +733,18 @@ function Composer({
   const submit = async (queue: boolean): Promise<void> => {
     if (submittingRef.current || attachmentReads.current > 0) return
     const t = text.trim()
-    if (!t && attachments.length === 0) return
+    const attachedReviewIds = reviewComments.map((comment) => comment.id)
+    const promptText = [t, reviewText].filter(Boolean).join('\n\n')
+    if (!promptText && attachments.length === 0) return
     if (t && executeCommand(t)) return
     const content: ContentBlock[] = []
-    if (t) content.push({ type: 'text', text: t })
+    if (promptText) content.push({ type: 'text', text: promptText })
     content.push(...attachments.map(({ data, mimeType }) => ({ type: 'image' as const, data, mimeType })))
     submittingRef.current = true
     setSubmitting(true)
     try {
       await onSend(content, queue)
+      clearReviewComments(attachedReviewIds)
       clearDraft()
       setMention(null)
       attachmentsRef.current = []
@@ -1235,7 +1246,7 @@ function Composer({
   }
 
   const hasAttachments = attachments.length > 0
-  const canSubmit = (hasText || hasAttachments) && !readingAttachments
+  const canSubmit = (hasText || hasAttachments || reviewComments.length > 0) && !readingAttachments
   const retrying = notice != null && /retry/i.test(notice)
   const cmdCount = commandSuggestions.length
   // Visible heights of the merged tray's sections. The tray tucks its last 8px
@@ -1247,9 +1258,10 @@ function Composer({
   const mentionVisible =
     mention && cwd ? Math.min(Math.max(mentionFiles.length, 1), 6) : 0
   const mentionRows = mentionVisible > 0 ? 18 + mentionVisible * 30 + (mentionVisible - 1) * 2 : 0
-  const cmdRows = cmdCount > 0 ? cmdCount * 30 + (cmdCount - 1) * 2 + 12 + (hasAttachments || mentionRows > 0 ? 1 : 0) : 0
+  const reviewRows = reviewComments.length > 0 ? Math.min(36 + reviewComments.length * 30, 156) : 0
+  const cmdRows = cmdCount > 0 ? cmdCount * 30 + (cmdCount - 1) * 2 + 12 + (hasAttachments || mentionRows > 0 || reviewRows > 0 ? 1 : 0) : 0
   const noticeRows = notice ? NOTICE_ROW : 0
-  const trayHeight = noticeRows + mentionRows + (hasAttachments ? ATTACH_ROW : 0) + cmdRows
+  const trayHeight = noticeRows + reviewRows + mentionRows + (hasAttachments ? ATTACH_ROW : 0) + cmdRows
 
   const showArrow = canSubmit && !isRecording && !running
   const showStop = running || isRecording
@@ -1353,6 +1365,49 @@ function Composer({
               )}
             </div>
           )}
+          {reviewRows > 0 && (
+            <div
+              style={{ height: reviewRows }}
+              className={cn('flex shrink-0 flex-col overflow-hidden px-3 py-1.5', trayHeight > reviewRows && 'border-b border-border/60')}
+              aria-label="Queued review comments"
+            >
+              <div className="flex h-6 shrink-0 items-center gap-2 text-ui-sm font-medium text-foreground">
+                <Message01 size={13} strokeWidth={1.8} className="shrink-0 text-muted-foreground" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">
+                  {reviewComments.length} review comment{reviewComments.length === 1 ? '' : 's'} will attach to your next prompt
+                </span>
+                <button
+                  type="button"
+                  onClick={() => clearReviewComments()}
+                  className="shrink-0 rounded-md px-1.5 py-0.5 text-ui-xs text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Clear all
+                </button>
+              </div>
+              <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
+                {reviewComments.map((comment) => {
+                  const location = comment.lineNo ? `${comment.filePath}:${comment.lineNo}` : comment.filePath
+                  return (
+                    <div key={comment.id} className="flex h-[30px] items-center gap-2 text-ui-sm">
+                      <span className="min-w-0 flex-1 truncate text-foreground">
+                        <span className="font-mono text-ui-xs text-foreground-subtlest">{location}</span>{' '}
+                        <span>{comment.text}</span>
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Remove review comment"
+                        title="Remove review comment"
+                        onClick={() => removeReviewComment(comment.id)}
+                        className="grid size-5 shrink-0 place-items-center rounded-md text-foreground-subtlest outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Cancel01 size={11} strokeWidth={1.8} aria-hidden />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
           {mentionRows > 0 && (
             <div
               style={{ height: mentionRows }}
@@ -1391,7 +1446,7 @@ function Composer({
               style={{ height: cmdRows }}
               className={cn(
                 'flex shrink-0 flex-col gap-0.5 px-1.5 pt-1.5',
-                (hasAttachments || mentionRows > 0 || noticeRows > 0) && 'border-t border-border/60'
+                (hasAttachments || mentionRows > 0 || noticeRows > 0 || reviewRows > 0) && 'border-t border-border/60'
               )}
             >
               {commandSuggestions.map((command, index) => (

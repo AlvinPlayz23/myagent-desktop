@@ -19,6 +19,12 @@ export type ThemeId =
   | 'synthwave-84'
   | 'cobalt2'
   | 'andromeda'
+  | 'kanagawa'
+  | 'everforest'
+  | 'flexoki'
+  | 'vesper'
+  | 'poimandres'
+  | 'osaka-jade'
 
 export interface ThemeMeta {
   id: ThemeId
@@ -46,7 +52,13 @@ export const THEMES: readonly ThemeMeta[] = [
   { id: 'night-owl', name: 'Night Owl', detail: 'Deep navy with vivid syntax', light: ['#fbfbfb', '#403f53', '#4876d6'], dark: ['#011627', '#d6deeb', '#82aaff'] },
   { id: 'synthwave-84', name: "SynthWave '84", detail: 'Neon pink and retro glow', light: ['#fdf7ff', '#262335', '#c93a9e'], dark: ['#262335', '#ffffff', '#ff7edb'] },
   { id: 'cobalt2', name: 'Cobalt2', detail: 'Deep ocean blue and amber', light: ['#f7fbff', '#193549', '#c99700'], dark: ['#193549', '#ffffff', '#ffc600'] },
-  { id: 'andromeda', name: 'Andromeda', detail: 'Mint accent on cosmic grey', light: ['#f7fbfa', '#23262e', '#00a896'], dark: ['#23262e', '#d5ced9', '#00e8c6'] }
+  { id: 'andromeda', name: 'Andromeda', detail: 'Mint accent on cosmic grey', light: ['#f7fbfa', '#23262e', '#00a896'], dark: ['#23262e', '#d5ced9', '#00e8c6'] },
+  { id: 'kanagawa', name: 'Kanagawa', detail: 'Japanese sumi-e ink and waves', light: ['#f2e9de', '#54433a', '#2d4f67'], dark: ['#1f1f28', '#dcd7ba', '#7e9cd8'] },
+  { id: 'everforest', name: 'Everforest', detail: 'Soft forest greens and warm neutrals', light: ['#fdf6e3', '#5c6a72', '#8da101'], dark: ['#2d353b', '#d3c6aa', '#a7c080'] },
+  { id: 'flexoki', name: 'Flexoki', detail: 'Paper and ink with vivid markers', light: ['#fffcf0', '#100f0f', '#205ea6'], dark: ['#100f0f', '#cecdc3', '#da702c'] },
+  { id: 'vesper', name: 'Vesper', detail: 'Ember orange on near-black', light: ['#f5f4f2', '#101010', '#9c5319'], dark: ['#101010', '#ffffff', '#ffc799'] },
+  { id: 'poimandres', name: 'Poimandres', detail: 'Deep blue with cool cyan light', light: ['#e8f0fa', '#182436', '#1a6fb5'], dark: ['#1b1e28', '#e4f0fb', '#5de4c7'] },
+  { id: 'osaka-jade', name: 'Osaka Jade', detail: 'Jade greens over warm parchment', light: ['#f6f5dd', '#111c18', '#1faa90'], dark: ['#111c18', '#c1c497', '#2dd5b7'] }
 ]
 export type MessageSize = 'compact' | 'default' | 'large'
 /** How a human message is presented in the transcript. */
@@ -115,6 +127,12 @@ export type ModelSelectorVariant = 'compact' | 'gallery'
 export type ComposerVariant = 'classic' | 'footer'
 export type EffortSelectorVariant = 'slider' | 'chips'
 export type SidebarVariant = 'inbox' | 'grouped'
+/**
+ * How sessions are reached. `sidebar` keeps a persistent session rail; `tabs`
+ * drops the rail and uses the top strip as the navigation, opening the full
+ * sessions page from a button (the OpenCode model).
+ */
+export type NavigationMode = 'sidebar' | 'tabs'
 /** Dot-matrix animation patterns; see Orb.tsx for how each one moves. */
 export type OrbVariant = 'S1' | 'S2' | 'S3' | 'S4' | 'S5'
 export const ORB_VARIANTS: readonly { id: OrbVariant; name: string; detail: string }[] = [
@@ -124,8 +142,8 @@ export const ORB_VARIANTS: readonly { id: OrbVariant; name: string; detail: stri
   { id: 'S4', name: 'Scan', detail: 'A soft column travelling left to right' },
   { id: 'S5', name: 'Scatter', detail: 'The edge pulse jumping in scrambled order' }
 ]
-/** Tabs and sidebar rows: an orb pattern, or a plain busy-coloured dot. */
-export type RunIndicatorStyle = OrbVariant | 'color'
+/** Tabs and sidebar rows: an orb pattern, the square pixel grid, or a plain busy-coloured dot. */
+export type RunIndicatorStyle = OrbVariant | 'pixel' | 'color'
 export type SidebarRunColor = 'yellow' | 'blue' | 'green' | 'red' | 'neutral'
 
 /** Resolve the shared sidebar-and-tab running indicator color. */
@@ -166,6 +184,8 @@ export interface Preferences {
    * grouped view with every project folder expanded in one place.
    */
   sidebarVariant: SidebarVariant
+  /** Session navigation: a persistent sidebar, or the tab strip with a sessions page. */
+  navigationMode: NavigationMode
   /** How a running session is marked on tabs and sidebar rows. */
   runIndicator: RunIndicatorStyle
   /** Color for a running session glyph in the sidebar; tabs retain busy yellow. */
@@ -220,6 +240,7 @@ export const defaults: Preferences = {
   composerVariant: 'classic',
   effortSelectorVariant: 'slider',
   sidebarVariant: 'inbox',
+  navigationMode: 'sidebar',
   runIndicator: 'color',
   sidebarRunColor: 'yellow',
   workingOrb: 'S1',
@@ -275,9 +296,14 @@ export function loadPreferences(): Preferences {
       composerVariant: stored.composerVariant === 'footer' ? 'footer' : 'classic',
       effortSelectorVariant: stored.effortSelectorVariant === 'chips' ? 'chips' : 'slider',
       sidebarVariant: stored.sidebarVariant === 'grouped' ? 'grouped' : 'inbox',
+      navigationMode: stored.navigationMode === 'tabs' ? 'tabs' : 'sidebar',
       // 'dotmatrix' was the pre-variant name for the radiating pattern.
       runIndicator:
-        stored.runIndicator === 'color' ? 'color' : isOrbVariant(stored.runIndicator) ? stored.runIndicator : 'S1',
+        stored.runIndicator === 'color' || stored.runIndicator === 'pixel'
+          ? stored.runIndicator
+          : isOrbVariant(stored.runIndicator)
+            ? stored.runIndicator
+            : 'S1',
       sidebarRunColor: ['yellow', 'blue', 'green', 'red', 'neutral'].includes(stored.sidebarRunColor as string)
         ? stored.sidebarRunColor as SidebarRunColor
         : 'yellow',

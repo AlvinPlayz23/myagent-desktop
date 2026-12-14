@@ -16,7 +16,6 @@ import {
   ChevronDown,
   ChevronRight,
   GitBranch01,
-  Folder01,
   GitCommit01,
   Loading03,
   MinusSign,
@@ -31,6 +30,7 @@ import { usePrefersReducedMotion } from '../hooks/use-reduced-motion'
 import { cn } from '../util'
 import { parseUnifiedDiff, type ToolDiff } from '../diff'
 import DiffView from './DiffView'
+import FileIcon from './FileIcon'
 import SlideCommit from './ui/SlideCommit'
 import HoldButton from './ui/HoldButton'
 
@@ -85,7 +85,7 @@ function DiffFor({ path, staged }: { path: string; staged: boolean }): JSX.Eleme
   }
   return (
     <div className="mx-2 my-1">
-      <DiffView diff={diff} compact />
+      <DiffView diff={diff} compact filePath={path} />
     </div>
   )
 }
@@ -221,6 +221,7 @@ function FileRow({
           <span className={cn('w-3 shrink-0 text-center font-mono text-ui-xs font-bold', meta.tone)}>
             {meta.badge}
           </span>
+          <FileIcon path={file.path} type="file" size={14} className="shrink-0" />
           <span className={cn('truncate text-ui-sm text-foreground', dir ? 'max-w-[65%] shrink-0' : 'min-w-0 flex-1')}>
             {name}
           </span>
@@ -540,7 +541,7 @@ function GitPanel({ cwd, onClose, onExpand }: Props): JSX.Element {
           style={{ paddingLeft: 8 + depth * 12 }}
           title={child.path}
         >
-          <Folder01 size={12} strokeWidth={1.7} className="shrink-0" />
+          <FileIcon path={child.path} type="directory" size={14} className="shrink-0" />
           <span className="truncate">{name}</span>
         </div>,
         ...renderDir(child, depth + 1)

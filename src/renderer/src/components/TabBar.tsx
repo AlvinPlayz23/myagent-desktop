@@ -1,25 +1,27 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { ArrowDown01Icon, Cancel01Icon, Loading03Icon } from '@hugeicons/core-free-icons'
-import { cn } from '../util'
+import { ArrowDown01Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
+import { baseName, cn } from '../util'
 import { BLOOM_FAST, EASE_OUT, bloomDown } from '../motion'
 import type { SessionMeta } from '../../../shared/protocol'
 import type { ChatState } from '../state'
 import type { RunIndicatorStyle } from '../preferences'
 import RunIndicator from './RunIndicator'
 import { CirclePlus, Pin02 } from './ui/icons'
+import ProjectAvatar from './ProjectAvatar'
 import type { DiffStat } from '../hooks/use-diff-stats'
 
 /** Narrowest a tab may get before the strip starts moving tabs into the overflow menu. */
-const TAB_MIN_WIDTH = 116
-const TAB_GAP = 2
+const TAB_MIN_WIDTH = 128
+const TAB_GAP = 6
 /** Room reserved for the overflow trigger and the new-session button. */
 const STRIP_CHROME = 44 + 32
 
 interface TabProps {
   id: string
   label: string
+  cwd?: string
   active: boolean
   running: boolean
   pinned: boolean
@@ -39,7 +41,9 @@ interface TabProps {
  * sits next to the label's truncation edge. Idle, unpinned tabs show no
  * glyph at all, so their label sits flush left.
  */
-function Tab({ id, label, active, running, pinned, diff, runIndicator, runIndicatorColor, focusable, onSelect, onClose, onKeyDown }: TabProps): JSX.Element {
+function Tab({ id, label, cwd, active, running, pinned, diff, runIndicator, runIndicatorColor, focusable, onSelect, onClose, onKeyDown }: TabProps): JSX.Element {
+  const project = cwd ? baseName(cwd) : ''
+  const tabTitle = project && project !== label ? `${project} / ${label}` : label
   return (
     <div
       role="presentation"
@@ -50,10 +54,12 @@ function Tab({ id, label, active, running, pinned, diff, runIndicator, runIndica
         onClose()
       }}
       className={cn(
-        'group/tab no-drag relative flex h-7 min-w-0 shrink items-center rounded-md',
+        'group/tab no-drag relative flex h-6 min-w-0 shrink items-center rounded-sm',
         'basis-[200px] [min-width:var(--tab-min)]',
         'transition-colors duration-[var(--duration-instant)] ease-[var(--ease-smooth-out)]',
-        active ? 'text-foreground' : 'text-foreground-subtle hover:bg-hover hover:text-foreground'
+        active
+          ? 'text-foreground'
+          : 'text-foreground-subtle hover:bg-hover hover:text-foreground hover:shadow-[inset_0_0_0_0.5px_var(--border)]'
       )}
       style={{ ['--tab-min' as string]: `${TAB_MIN_WIDTH}px` }}
     >
@@ -61,7 +67,7 @@ function Tab({ id, label, active, running, pinned, diff, runIndicator, runIndica
         <motion.span
           layoutId="session-tab-active"
           aria-hidden
-          className="absolute inset-0 rounded-md bg-selected"
+          className="absolute inset-0 rounded-sm bg-selected shadow-[inset_0_0_0_0.5px_var(--border)]"
           transition={{ duration: 0.16, ease: EASE_OUT }}
         />
       )}
@@ -71,11 +77,12 @@ function Tab({ id, label, active, running, pinned, diff, runIndicator, runIndica
         id={`session-tab-${id}`}
         aria-selected={active}
         tabIndex={focusable ? 0 : -1}
-        title={label}
+        title={tabTitle}
         onClick={onSelect}
         onKeyDown={onKeyDown}
-        className="relative flex h-full min-w-0 flex-1 select-none items-center gap-2 rounded-md pl-2.5 pr-7 text-left text-ui-caption font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative flex h-full min-w-0 flex-1 select-none items-center gap-1.5 rounded-sm pl-1.5 pr-7 text-left text-ui-caption font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
+        {cwd && <ProjectAvatar cwd={cwd} size={14} />}
         {/* Rendered only when there is something to show, so an idle tab's
             label starts flush left and shifts over once a run begins. */}
         {(running || pinned) && (
@@ -125,12 +132,15 @@ function Tab({ id, label, active, running, pinned, diff, runIndicator, runIndica
 interface OverflowProps {
   hiddenIds: string[]
   labelFor(id: string): string
+  titleFor(id: string): string
   runningIds: Set<string>
+  runIndicator: RunIndicatorStyle
+  runIndicatorColor: string
   onSelect(id: string): void
   onClose(id: string): void
 }
 
-function OverflowMenu({ hiddenIds, labelFor, runningIds, onSelect, onClose }: OverflowProps): JSX.Element {
+function OverflowMenu({ hiddenIds, labelFor, titleFor, runningIds, runIndicator, runIndicatorColor, onSelect, onClose }: OverflowProps): JSX.Element {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState({ left: 0, top: 0 })
   const rootRef = useRef<HTMLDivElement>(null)
@@ -213,13 +223,14 @@ function OverflowMenu({ hiddenIds, labelFor, runningIds, onSelect, onClose }: Ov
             <div className="no-scrollbar max-h-[280px] overflow-y-auto">
               {hiddenIds.map((id) => {
                 const label = labelFor(id)
+                const titleText = titleFor(id)
                 const running = runningIds.has(id)
                 return (
                   <div key={id} className="group/row flex items-center rounded-lg transition-colors duration-[var(--duration-instant)] focus-within:bg-hover hover:bg-hover">
                     <button
                       type="button"
                       role="menuitem"
-                      title={label}
+                      title={titleText}
                       onClick={() => {
                         onSelect(id)
                         setOpen(false)
@@ -227,7 +238,7 @@ function OverflowMenu({ hiddenIds, labelFor, runningIds, onSelect, onClose }: Ov
                       className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 text-left text-ui-caption text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {running ? (
-                        <HugeiconsIcon icon={Loading03Icon} size={13} strokeWidth={1.75} className="shrink-0 animate-spin text-[color:var(--busy)]" aria-hidden />
+                        <RunIndicator variant={runIndicator} color={runIndicatorColor} />
                       ) : (
                         <span className="size-[13px] shrink-0" aria-hidden />
                       )}
@@ -293,8 +304,16 @@ function TabBar({ tabOrder, chats, sessions, activeId, runningIds, runIndicator 
     if (s?.title) return s.title
     if (s?.preview) return s.preview
     const c = chats[id]
-    if (c) return c.cwd.split(/[\\/]/).pop() ?? id
+    if (c) return baseName(c.cwd) || c.cwd || id
     return id.slice(0, 8)
+  }
+
+  const titleFor = (id: string): string => {
+    const label = labelFor(id)
+    const session = sessions.find((s) => s.id === id)
+    const cwd = chats[id]?.cwd ?? session?.cwd
+    const project = cwd ? baseName(cwd) : ''
+    return project && project !== label ? `${project} / ${label}` : label
   }
 
   // Show what fits, always keeping the active tab visible by swapping it into
@@ -339,18 +358,19 @@ function TabBar({ tabOrder, chats, sessions, activeId, runningIds, runIndicator 
   }
 
   return (
-    <div className="drag-region flex h-9 min-w-0 flex-1 items-center gap-0.5 px-1">
+    <div className="drag-region flex h-9 min-w-0 flex-1 items-center gap-1.5 px-1">
       <div
         ref={stripRef}
         role="tablist"
         aria-label="Open sessions"
-        className="flex h-9 min-w-0 flex-1 items-center gap-0.5 overflow-hidden px-0.5"
+        className="flex h-9 min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-0.5"
       >
         {visibleIds.map((id) => (
           <Tab
             key={id}
             id={id}
             label={labelFor(id)}
+            cwd={chats[id]?.cwd}
             active={id === activeId}
             running={runningIds.has(id)}
             runIndicator={runIndicator}
@@ -364,7 +384,7 @@ function TabBar({ tabOrder, chats, sessions, activeId, runningIds, runIndicator 
           />
         ))}
         {hiddenIds.length > 0 && (
-          <OverflowMenu hiddenIds={hiddenIds} labelFor={labelFor} runningIds={runningIds} onSelect={onSelect} onClose={onClose} />
+          <OverflowMenu hiddenIds={hiddenIds} labelFor={labelFor} titleFor={titleFor} runningIds={runningIds} runIndicator={runIndicator} runIndicatorColor={runIndicatorColor} onSelect={onSelect} onClose={onClose} />
         )}
         <button
           type="button"

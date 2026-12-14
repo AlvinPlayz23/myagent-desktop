@@ -679,6 +679,90 @@
   --brand: #00e8c6;
   --brand-foreground: #10201d;
 }
+/* OpenCode's session separator: an empty, assistive-tech-hidden slash whose
+   margins measure to the glyph ink, so project / session reads as one path. */
+[data-component='slash'] {
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
+  margin-inline: max(0px, calc(var(--slash-gap, 6px) - 0.5px));
+}
+[data-component='slash']::before {
+  content: '/';
+  font-weight: 400;
+  margin-inline: -0.25px -0.34px;
+}
+:root[data-theme='kanagawa'] {
+  --canvas: #f2e9de;
+  --ink: #54433a;
+  --brand: #2d4f67;
+  --brand-foreground: #f6efe3;
+}
+:root.dark[data-theme='kanagawa'] {
+  --canvas: #1f1f28;
+  --ink: #dcd7ba;
+  --brand: #7e9cd8;
+  --brand-foreground: #17171f;
+}
+:root[data-theme='everforest'] {
+  --canvas: #fdf6e3;
+  --ink: #5c6a72;
+  --brand: #8da101;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='everforest'] {
+  --canvas: #2d353b;
+  --ink: #d3c6aa;
+  --brand: #a7c080;
+  --brand-foreground: #20261c;
+}
+:root[data-theme='flexoki'] {
+  --canvas: #fffcf0;
+  --ink: #100f0f;
+  --brand: #205ea6;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='flexoki'] {
+  --canvas: #100f0f;
+  --ink: #cecdc3;
+  --brand: #da702c;
+  --brand-foreground: #1d1208;
+}
+:root[data-theme='vesper'] {
+  --canvas: #f5f4f2;
+  --ink: #101010;
+  --brand: #9c5319;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='vesper'] {
+  --canvas: #101010;
+  --ink: #ffffff;
+  --brand: #ffc799;
+  --brand-foreground: #201206;
+}
+:root[data-theme='poimandres'] {
+  --canvas: #e8f0fa;
+  --ink: #182436;
+  --brand: #1a6fb5;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='poimandres'] {
+  --canvas: #1b1e28;
+  --ink: #e4f0fb;
+  --brand: #5de4c7;
+  --brand-foreground: #0c1d19;
+}
+:root[data-theme='osaka-jade'] {
+  --canvas: #f6f5dd;
+  --ink: #111c18;
+  --brand: #1faa90;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='osaka-jade'] {
+  --canvas: #111c18;
+  --ink: #c1c497;
+  --brand: #2dd5b7;
+  --brand-foreground: #0d1d19;
+}
 
 /* ── Derived palette (shared by every theme) ───────────────────────────── */
 :root {

@@ -5,6 +5,7 @@ import { Message01Icon } from '@hugeicons/core-free-icons'
 import { ChevronDown, Folder01, FolderAdd, Rotate01 } from './ui/icons'
 import type { ContentBlock, ProvidersInfo, ReasoningEffort, SessionMeta } from '../../../shared/protocol'
 import Composer from './Composer'
+import ProjectAvatar from './ProjectAvatar'
 import { Button } from './ui/button'
 import { cn, relTime } from '../util'
 import type { CommandName } from '../commands'
@@ -263,7 +264,8 @@ function Home(props: Props): JSX.Element {
                             title={session.cwd}
                             className="group flex min-h-8 w-full min-w-0 items-center gap-3 rounded-md px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <span className="min-w-0 flex-1 truncate pl-[27px] text-ui-sm text-foreground-subtle group-hover:text-foreground">
+                            <ProjectAvatar cwd={session.cwd} size={16} />
+                            <span className="min-w-0 flex-1 truncate text-ui-sm text-foreground-subtle group-hover:text-foreground">
                               {session.title || session.preview || `${session.messageCount} messages`}
                             </span>
                             <span className="hidden max-w-36 shrink-0 truncate text-ui-xs text-foreground-subtlest sm:block">

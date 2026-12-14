@@ -1,14 +1,15 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronDown, CodeSimple, Folder01 } from './ui/icons'
+import { ChevronDown } from './ui/icons'
+import AppIcon, { type AppIconId } from './AppIcon'
 import { api } from '../api'
 import { BLOOM_FAST, bloomDown } from '../motion'
 
 type Target = 'explorer' | 'vscode'
 
-const TARGETS: { id: Target; label: string; Icon: typeof Folder01 }[] = [
-  { id: 'explorer', label: 'File Explorer', Icon: Folder01 },
-  { id: 'vscode', label: 'VS Code', Icon: CodeSimple }
+const TARGETS: { id: Target; label: string; appIcon: AppIconId }[] = [
+  { id: 'explorer', label: 'File Explorer', appIcon: 'file-explorer' },
+  { id: 'vscode', label: 'VS Code', appIcon: 'vscode' }
 ]
 
 // "Open" pill for the tab strip: reveals the active session's project folder
@@ -102,14 +103,14 @@ function OpenWith({ cwd, disabled }: { cwd: string; disabled?: boolean }): JSX.E
             transition={BLOOM_FAST}
             className="absolute right-0 top-9 z-50 w-[190px] overflow-hidden rounded-lg border border-popover-border bg-menu py-1 shadow-md"
           >
-            {TARGETS.map(({ id, label, Icon }) => (
+            {TARGETS.map(({ id, label, appIcon }) => (
               <button
                 key={id}
                 type="button"
                 className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-ui-caption text-foreground transition-colors hover:bg-hover"
                 onClick={() => void pick(id)}
               >
-                <Icon size={14} strokeWidth={1.8} className="shrink-0 text-muted-foreground" />
+                <AppIcon id={appIcon} size={16} className="shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {busy === id && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-muted-foreground" />}
               </button>

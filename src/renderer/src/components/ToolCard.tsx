@@ -12,6 +12,14 @@ function summaryOf(run: ToolRun): string {
   return toolSummary(run.args)
 }
 
+function filePathOf(run: ToolRun): string | undefined {
+  for (const key of ['path', 'file_path', 'filePath']) {
+    const value = run.args[key]
+    if (typeof value === 'string' && value) return value
+  }
+  return undefined
+}
+
 function resultText(run: ToolRun): string {
   const res = run.partial ?? run.result
   if (!res || !Array.isArray(res.content)) return ''
@@ -106,7 +114,7 @@ function ToolCard({ run }: { run: ToolRun }): JSX.Element {
                 </div>
               )}
               {diff ? (
-                <DiffView diff={diff} />
+                <DiffView diff={diff} filePath={filePathOf(run)} />
               ) : text ? (
                 <pre className="m-0 max-h-[360px] overflow-auto whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">
                   {isDiff

@@ -14,8 +14,11 @@ import StatusBar from './components/StatusBar'
 import Home from './components/Home'
 import TopBar from './components/TopBar'
 import WindowControls from './components/WindowControls'
-import { LayoutAlignRight } from './components/ui/icons'
+import { LayoutAlignRight, ListIcon } from './components/ui/icons'
 import TabBar from './components/TabBar'
+import SessionsPage from './components/SessionsPage'
+import ProjectAvatar from './components/ProjectAvatar'
+import Slash from './components/ui/slash'
 import OpenWith from './components/OpenWith'
 import SubagentPanel from './components/SubagentPanel'
 import FilePreview from './components/FilePreview'
@@ -75,6 +78,9 @@ const NO_LABELS: string[] = []
 export default function App(): JSX.Element {
   const [state, dispatch] = useReducer(reducer, initialState)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  // In tabs mode the sidebar is gone, so the sessions browser is a full page
+  // that the titlebar button toggles. Mutually exclusive by construction.
+  const [sessionsOpen, setSessionsOpen] = useState(false)
   const [view, setView] = useState<'content' | 'settings'>('content')
   // debug-panel: drawer open/closed state
   const [debugOpen, setDebugOpen] = useState(false)
@@ -88,6 +94,9 @@ export default function App(): JSX.Element {
   const [fileTabs, setFileTabs] = useState<FileTab[]>([])
   const [dockActive, setDockActive] = useState('')
   const [preferences, setPreferences] = useState<Preferences>(loadPreferences)
+  // Two navigation models share one shell: the persistent sidebar rail, or the
+  // titlebar tab strip with the full-page sessions browser behind a button.
+  const tabMode = preferences.navigationMode === 'tabs'
   const [queuedFollowUps, setQueuedFollowUps] = useState<{ id: string; sessionId: string; content: ContentBlock[]; label: string }[]>([])
   const [homeNotice, setHomeNotice] = useState<string | null>(null)
   const [sessionPreferences, setSessionPreferences] = useState<SessionPreferences>(loadSessionPreferences)
@@ -142,7 +151,8 @@ export default function App(): JSX.Element {
   // session still needs attention while Settings, the source-control window or
   // the palette covers it.
   const transcriptVisibleRef = useRef(true)
-  transcriptVisibleRef.current = view === 'content' && !gitWindowOpen && !paletteOpen
+  transcriptVisibleRef.current =
+    view === 'content' && !gitWindowOpen && !paletteOpen && !(tabMode && sessionsOpen)
 
   useEffect(() => {
     applyTheme(preferences.theme, preferences.themeId)
@@ -160,6 +170,12 @@ export default function App(): JSX.Element {
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', preferences.reducedMotion)
   }, [preferences.reducedMotion])
+
+  // Leaving tabs mode removes the navigation this page belongs to; never show
+  // a full-page browser behind a freshly restored sidebar.
+  useEffect(() => {
+    if (!tabMode) setSessionsOpen(false)
+  }, [tabMode])
 
   // Native Acrylic, Mica, Vibrancy, and transparent windows all use the same
   // renderer-controlled tint. The OS still owns the blur/material effect;
@@ -340,6 +356,8 @@ export default function App(): JSX.Element {
 
   const openSession = useCallback(async (id: string) => {
     setView('content')
+    // Any route into a session leaves the browser behind it.
+    setSessionsOpen(false)
     // Already tracked live on this connection (possibly mid-run in the
     // background): its state is fresher than disk, just switch to it.
     if (chats.current[id]) {
@@ -441,12 +459,15 @@ export default function App(): JSX.Element {
 
   // Per-project "+": go to the home/compose screen with that project selected.
   const composeIn = useCallback((cwd: string) => {
+    if (!cwd) return
+    setSessionsOpen(false)
     setView('content')
     dispatch({ type: 'addProject', cwd })
     dispatch({ type: 'home', cwd })
   }, [])
 
   const goHome = useCallback(() => {
+    setSessionsOpen(false)
     setView('content')
     dispatch({ type: 'home' })
   }, [])
@@ -461,6 +482,14 @@ export default function App(): JSX.Element {
     startChromeAnimation(240)
     setSidebarCollapsed((value) => !value)
   }, [])
+  // mod+b / the palette mean "toggle the app's navigation", whichever model is
+  // active. In tabs mode that is the sessions browser, not a hidden rail.
+  const toggleSessions = useCallback(() => setSessionsOpen((value) => !value), [])
+  const closeSessions = useCallback(() => setSessionsOpen(false), [])
+  const toggleNavigation = useCallback(() => {
+    if (tabMode) toggleSessions()
+    else toggleSidebar()
+  }, [tabMode, toggleSessions, toggleSidebar])
   // Every right-dock surface is a tab. Closing the active one activates the
   // most recent file tab, then the next tool tab, so the dock never goes blank
   // while another tab is still open.
@@ -725,7 +754,12 @@ export default function App(): JSX.Element {
   }, [closeGit, closeSubagents, closeFiles, closeFileTab])
   const closeSettings = useCallback(() => setView('content'), [])
   const dismissHomeNotice = useCallback(() => setHomeNotice(null), [])
-  const focusTab = useCallback((id: string) => dispatch({ type: 'focusChat', sessionId: id }), [])
+  const focusTab = useCallback((id: string) => {
+    // Picking a tab is an explicit "show me this session", so it also leaves
+    // the sessions browser if that is what the content pane is showing.
+    setSessionsOpen(false)
+    dispatch({ type: 'focusChat', sessionId: id })
+  }, [])
   const closeTab = useCallback((id: string) => dispatch({ type: 'closeTab', sessionId: id }), [])
 
   // Title/rename read the session list at call time (via sessionsRef) instead
@@ -735,6 +769,13 @@ export default function App(): JSX.Element {
     if (!id) return undefined
     const session = state.sessions.find((s) => s.id === id)
     return session?.title || session?.preview
+  }, [state.sessions, chat?.sessionId])
+
+  // Sidebar rows no longer carry an age, so the session menu shows it.
+  const topBarModified = useMemo(() => {
+    const id = chat?.sessionId
+    if (!id) return undefined
+    return state.sessions.find((s) => s.id === id)?.modified
   }, [state.sessions, chat?.sessionId])
 
   const renameActiveSession = useCallback(() => {
@@ -908,7 +949,14 @@ export default function App(): JSX.Element {
     const list: PaletteCommand[] = [
       { id: 'new-task', label: 'Start a new task', hint: formatCombo('mod+n'), run: goHome },
       { id: 'settings', label: 'Open settings', hint: formatCombo('mod+,'), run: openSettings },
-      { id: 'toggle-sidebar', label: 'Toggle sidebar', hint: formatCombo('mod+b'), run: toggleSidebar },
+      tabMode
+        ? {
+            id: 'sessions',
+            label: sessionsOpen ? 'Close sessions page' : 'Open sessions page',
+            hint: formatCombo('mod+b'),
+            run: toggleSessions
+          }
+        : { id: 'toggle-sidebar', label: 'Toggle sidebar', hint: formatCombo('mod+b'), run: toggleSidebar },
       { id: 'commands', label: 'Commands reference', hint: formatCombo('mod+/'), run: openHelp },
       { id: 'files', label: 'Toggle files panel', run: toggleFiles },
       { id: 'git', label: 'Toggle source control panel', run: toggleGit },
@@ -927,7 +975,7 @@ export default function App(): JSX.Element {
       }
     }
     return list
-  }, [chatId, chatRunning, chatHasItems, compact, goHome, openGitWindow, openHelp, openSettings, stop, toggleDebug, toggleFiles, toggleGit, toggleSidebar, toggleSubagents])
+  }, [chatId, chatRunning, chatHasItems, compact, goHome, openGitWindow, openHelp, openSettings, stop, toggleDebug, toggleFiles, toggleGit, tabMode, sessionsOpen, toggleSessions, toggleSidebar, toggleSubagents])
 
   const paletteSessions = useMemo(
     () => state.sessions.filter((session) => !archivedSessionIds.has(session.id)),
@@ -942,7 +990,7 @@ export default function App(): JSX.Element {
     newTask: goHome,
     commandPalette: togglePalette,
     findInTranscript: () => transcriptFind.current?.(),
-    toggleSidebar,
+    toggleSidebar: toggleNavigation,
     openSettings,
     focusComposer: () => composerFocus.current?.(),
     stop: () => { if (chat?.running) stop() },
@@ -952,15 +1000,15 @@ export default function App(): JSX.Element {
     toggleGitWindow: () => setGitWindowOpen((value) => !value),
     toggleSubagents: () => { if (chat) toggleSubagents() },
     closeTab: () => { if (chat) dispatch({ type: 'closeTab', sessionId: chat.sessionId }) },
-    switchTab1: () => { const id = state.tabOrder[0]; if (id) dispatch({ type: 'focusChat', sessionId: id }) },
-    switchTab2: () => { const id = state.tabOrder[1]; if (id) dispatch({ type: 'focusChat', sessionId: id }) },
-    switchTab3: () => { const id = state.tabOrder[2]; if (id) dispatch({ type: 'focusChat', sessionId: id }) },
-    switchTab4: () => { const id = state.tabOrder[3]; if (id) dispatch({ type: 'focusChat', sessionId: id }) },
-    switchTab5: () => { const id = state.tabOrder[4]; if (id) dispatch({ type: 'focusChat', sessionId: id }) },
-    switchTab6: () => { const id = state.tabOrder[5]; if (id) dispatch({ type: 'focusChat', sessionId: id }) },
-    switchTab7: () => { const id = state.tabOrder[6]; if (id) dispatch({ type: 'focusChat', sessionId: id }) },
-    switchTab8: () => { const id = state.tabOrder[7]; if (id) dispatch({ type: 'focusChat', sessionId: id }) },
-    switchTab9: () => { const id = state.tabOrder[8]; if (id) dispatch({ type: 'focusChat', sessionId: id }) },
+    switchTab1: () => { const id = state.tabOrder[0]; if (id) focusTab(id) },
+    switchTab2: () => { const id = state.tabOrder[1]; if (id) focusTab(id) },
+    switchTab3: () => { const id = state.tabOrder[2]; if (id) focusTab(id) },
+    switchTab4: () => { const id = state.tabOrder[3]; if (id) focusTab(id) },
+    switchTab5: () => { const id = state.tabOrder[4]; if (id) focusTab(id) },
+    switchTab6: () => { const id = state.tabOrder[5]; if (id) focusTab(id) },
+    switchTab7: () => { const id = state.tabOrder[6]; if (id) focusTab(id) },
+    switchTab8: () => { const id = state.tabOrder[7]; if (id) focusTab(id) },
+    switchTab9: () => { const id = state.tabOrder[8]; if (id) focusTab(id) },
     commands: () => setModal('help')
   }
 
@@ -992,29 +1040,31 @@ export default function App(): JSX.Element {
     <MotionConfig reducedMotion={preferences.reducedMotion ? 'always' : 'user'}>
     <FileNavigationProvider value={openFileTab}>
     <div className="app-shell flex h-screen w-full overflow-hidden">
-      <Sidebar
-        sessions={state.sessions}
-        projects={projectList}
-        activeId={chat?.sessionId ?? null}
-        runningIds={runningIds}
-        onOpen={openSession}
-        onCompose={composeIn}
-        onAddProject={addProject}
-        onHome={goHome}
-        collapsed={sidebarCollapsed}
-        onToggle={toggleSidebar}
-        settingsOpen={view === 'settings'}
-        onSettings={toggleSettings}
-        archivedSessionIds={archivedSessionIds}
-        onRename={renameSession}
-        onArchive={archiveSession}
-        pinnedSessionIds={pinnedSessionIds}
-        onPin={pinSession}
-        onRestore={restoreSession}
-        sidebarVariant={preferences.sidebarVariant}
-        runIndicator={preferences.runIndicator}
-        sidebarRunColor={preferences.sidebarRunColor}
-      />
+      {!tabMode && (
+        <Sidebar
+          sessions={state.sessions}
+          projects={projectList}
+          activeId={chat?.sessionId ?? null}
+          runningIds={runningIds}
+          onOpen={openSession}
+          onCompose={composeIn}
+          onAddProject={addProject}
+          onHome={goHome}
+          collapsed={sidebarCollapsed}
+          onToggle={toggleSidebar}
+          settingsOpen={view === 'settings'}
+          onSettings={toggleSettings}
+          archivedSessionIds={archivedSessionIds}
+          onRename={renameSession}
+          onArchive={archiveSession}
+          pinnedSessionIds={pinnedSessionIds}
+          onPin={pinSession}
+          onRestore={restoreSession}
+          sidebarVariant={preferences.sidebarVariant}
+          runIndicator={preferences.runIndicator}
+          sidebarRunColor={preferences.sidebarRunColor}
+        />
+      )}
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* The top strip is a seam-separated band of the same canvas as the
             transcript below. No floating card, no inset gutter. */}
@@ -1034,7 +1084,7 @@ export default function App(): JSX.Element {
           }}
         >
           <AnimatePresence initial={false}>
-            {sidebarCollapsed && (
+            {!tabMode && sidebarCollapsed && (
               <motion.button
                 key="expand-sidebar"
                 type="button"
@@ -1053,28 +1103,73 @@ export default function App(): JSX.Element {
           <span
             className={cn(
               'flex shrink-0 select-none items-center transition-[padding] duration-150 ease-[var(--ease-smooth-out)]',
-              sidebarCollapsed ? 'pl-10 delay-150' : 'pl-2 delay-0'
+              !tabMode && sidebarCollapsed ? 'pl-10 delay-150' : 'pl-2 delay-0'
             )}
           >
             <span className="truncate text-ui-caption font-semibold tracking-tight text-foreground">
               {normalizeAppName(preferences.appName)}
             </span>
           </span>
-          <TabBar
-            tabOrder={state.tabOrder}
-            chats={state.chats}
-            sessions={state.sessions}
-            activeId={state.activeId}
-            runningIds={runningIds}
-            appName={normalizeAppName(preferences.appName)}
-            runIndicator={preferences.runIndicator}
-            runIndicatorColor={runIndicatorColorValue(preferences.sidebarRunColor)}
-            pinnedIds={pinnedSessionIds}
-            diffStats={preferences.tabDiffCounts ? diffStats : undefined}
-            onSelect={focusTab}
-            onClose={closeTab}
-            onNew={goHome}
-          />
+          {tabMode ? (
+            <>
+              <button
+                type="button"
+                aria-label="Sessions"
+                aria-pressed={sessionsOpen}
+                title={sessionsOpen ? `Close sessions (${formatCombo('mod+b')})` : `Sessions (${formatCombo('mod+b')})`}
+                onClick={toggleSessions}
+                className={cn(
+                  'no-drag ml-1 grid size-7 shrink-0 place-items-center rounded-md outline-none',
+                  'transition-colors duration-[var(--duration-instant)] focus-visible:ring-2 focus-visible:ring-ring',
+                  sessionsOpen
+                    ? 'bg-selected text-foreground'
+                    : 'text-muted-foreground hover:bg-hover hover:text-foreground'
+                )}
+              >
+                <ListIcon size={16} strokeWidth={1.8} />
+              </button>
+              <TabBar
+                tabOrder={state.tabOrder}
+                chats={state.chats}
+                sessions={state.sessions}
+                activeId={state.activeId}
+                runningIds={runningIds}
+                appName={normalizeAppName(preferences.appName)}
+                runIndicator={preferences.runIndicator}
+                runIndicatorColor={runIndicatorColorValue(preferences.sidebarRunColor)}
+                pinnedIds={pinnedSessionIds}
+                diffStats={preferences.tabDiffCounts ? diffStats : undefined}
+                onSelect={focusTab}
+                onClose={closeTab}
+                onNew={goHome}
+              />
+            </>
+          ) : (
+            // With the rail carrying navigation, the strip's remaining job is
+            // to say which session the window is showing.
+            <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
+              {chat && (
+                <>
+                  <span className="h-4 w-px shrink-0 bg-border/70" aria-hidden />
+                  <ProjectAvatar cwd={chat.cwd} size={14} />
+                  <span
+                    className="flex min-w-0 select-none items-baseline text-ui-caption"
+                    title={topBarTitle ? `${baseName(chat.cwd)} / ${topBarTitle}` : baseName(chat.cwd)}
+                  >
+                    {topBarTitle ? (
+                      <>
+                        <span className="min-w-0 truncate font-medium text-muted-foreground">{baseName(chat.cwd)}</span>
+                        <Slash gap={4} />
+                        <span className="min-w-0 truncate font-medium text-foreground">{topBarTitle}</span>
+                      </>
+                    ) : (
+                      <span className="min-w-0 truncate font-medium text-foreground">{baseName(chat.cwd)}</span>
+                    )}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
           {chat && (
             <div className="no-drag ml-auto flex shrink-0 items-center gap-2">
               <div className="h-5 w-px shrink-0 bg-border/60" aria-hidden />
@@ -1084,6 +1179,7 @@ export default function App(): JSX.Element {
           <TopBar
             chat={chat}
             title={topBarTitle}
+            modified={topBarModified}
             onCompact={compact}
             onRename={renameActiveSession}
             onArchive={archiveActiveSession}
@@ -1107,14 +1203,34 @@ export default function App(): JSX.Element {
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AnimatePresence mode="popLayout">
         <motion.div
-          key={chat ? `chat-${chat.sessionId}` : 'home'}
+          key={tabMode && sessionsOpen ? 'sessions-page' : chat ? `chat-${chat.sessionId}` : 'home'}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
           variants={bloomPanel}
           initial="initial"
           animate="animate"
           exit="exit"
         >
-        {chat ? (
+        {tabMode && sessionsOpen ? (
+          <SessionsPage
+            sessions={state.sessions}
+            projects={projectList}
+            activeId={chat?.sessionId ?? null}
+            initialCwd={chat?.cwd ?? state.homeCwd ?? null}
+            runningIds={runningIds}
+            pinnedIds={pinnedSessionIds}
+            archivedIds={archivedSessionIds}
+            runIndicator={preferences.runIndicator}
+            sidebarRunColor={preferences.sidebarRunColor}
+            onOpen={openSession}
+            onCompose={composeIn}
+            onAddProject={addProject}
+            onClose={closeSessions}
+            onRename={renameSession}
+            onPin={pinSession}
+            onArchive={archiveSession}
+            onRestore={restoreSession}
+          />
+        ) : chat ? (
           <>
             <ChatErrorBoundary key={chat.sessionId}>
               <Chat key={chat.sessionId} chat={chat} autoScroll={preferences.autoScroll} messageSize={preferences.messageSize} userMessageVariant={preferences.userMessageVariant} toolActivityDisplay={preferences.toolActivityDisplay} compactSummary={preferences.compactTurnSummary} workingOrb={preferences.workingOrb} onOpenSubagent={openSubagent} />

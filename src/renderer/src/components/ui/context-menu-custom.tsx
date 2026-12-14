@@ -46,8 +46,8 @@ import { cn } from "@/lib/utils";
  *     </ContextMenu>
  *   </ContextMenuTrigger>
  *
- * BoardUI's compact look: a 14px-radius panel with 4px padding, 32px rows with
- * 20px icons, and the shared menu motion (150ms fade, scale 0.95) grown from
+ * The app's menu look: an 8px-radius panel with 4px padding, 28px rows with
+ * 16px icons, and the shared menu motion (150ms fade, scale 0.95) grown from
  * the pointer. The menu's corner sits at the pointer, towards the reading
  * direction, and flips or shifts to stay on screen.
  *
@@ -72,8 +72,8 @@ const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP = 10;
 
 const PANEL = [
-  "z-[110] flex min-w-52 max-w-[calc(100vw-32px)] flex-col overflow-hidden outline-none",
-  "rounded-[14px] border border-popover-border bg-menu shadow-[var(--shadow-pop)]",
+  "z-[110] flex min-w-44 max-w-[calc(100vw-32px)] flex-col overflow-hidden outline-none",
+  "rounded-lg border border-popover-border bg-menu shadow-[var(--shadow-pop)]",
   "origin-(--trigger-anchor-point) transition-[opacity,scale] duration-150 ease-out",
   "data-[entering]:opacity-0 data-[exiting]:opacity-0",
   "motion-safe:data-[entering]:scale-95",
@@ -261,17 +261,19 @@ export function ContextMenuTrigger({
       >
         {content}
       </div>
-      {point
-        ? createPortal(
-            <div
-              ref={anchorRef}
-              aria-hidden
-              className="pointer-events-none fixed size-px"
-              style={{ left: point.x, top: point.y }}
-            />,
-            document.body,
-          )
-        : null}
+      {/* Kept mounted: React Aria measures this node as the menu opens, and a
+          node created in that same commit is not attached yet — the panel
+          would first paint in the top-left corner and then jump to the
+          pointer. A stable 1px node at the last press point avoids that. */}
+      {createPortal(
+        <div
+          ref={anchorRef}
+          aria-hidden
+          className="pointer-events-none fixed size-px"
+          style={{ left: point?.x ?? 0, top: point?.y ?? 0 }}
+        />,
+        document.body,
+      )}
     </TriggerContext.Provider>
   );
 }
@@ -286,7 +288,7 @@ function MenuList<T extends object>({ children, ...props }: Omit<AriaMenuProps<T
       <AriaMenu
         {...props}
         onScroll={fade.onScroll}
-        className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain p-1 outline-none [scrollbar-width:thin]"
+        className="flex min-h-0 flex-col gap-px overflow-y-auto overscroll-contain p-1 outline-none [scrollbar-width:thin]"
       >
         {children}
       </AriaMenu>
@@ -368,7 +370,7 @@ export function ContextMenuItem({
       className={({ isFocused, isOpen, isDisabled }) =>
         cn(
           MENU_ITEM,
-          "px-2 py-1.5 text-ui-caption",
+          "rounded-sm px-1.5 py-1 text-ui-caption",
           variant === "danger" && "text-destructive-foreground",
           (isFocused || isOpen) && MENU_ITEM_ACTIVE,
           isDisabled && "cursor-not-allowed text-foreground-subtlest",
@@ -382,7 +384,7 @@ export function ContextMenuItem({
             <Icon
               aria-hidden
               className={cn(
-                "size-5 shrink-0",
+                "size-4 shrink-0",
                 variant === "danger" || isDisabled ? "text-current" : "text-muted-foreground",
               )}
             />
@@ -390,13 +392,13 @@ export function ContextMenuItem({
           <span className="min-w-0 flex-1 truncate">{children}</span>
           {isSelected ? <Check aria-hidden className="size-4 shrink-0 text-primary" strokeWidth={2} /> : null}
           {shortcut ? (
-            <kbd className="shrink-0 ps-3 font-sans text-ui-sm text-foreground-subtlest">{shortcut}</kbd>
+            <kbd className="shrink-0 ps-2 font-sans text-ui-sm text-foreground-subtlest">{shortcut}</kbd>
           ) : null}
           {hasSubmenu ? (
             <ChevronRight
               aria-hidden
               strokeWidth={2}
-              className="-me-1 size-5 shrink-0 text-muted-foreground rtl:-scale-x-100"
+              className="-me-1 size-4 shrink-0 text-muted-foreground rtl:-scale-x-100"
             />
           ) : null}
         </>
@@ -460,9 +462,9 @@ export interface ContextMenuSectionProps extends Omit<AriaMenuSectionProps<objec
 /** A group of rows, optionally titled. Give it `selectionMode` for a set of checkable rows. */
 export function ContextMenuSection({ title, className, children, ...props }: ContextMenuSectionProps) {
   return (
-    <AriaMenuSection {...props} className={cn("flex flex-col gap-1", className)}>
+    <AriaMenuSection {...props} className={cn("flex flex-col gap-px", className)}>
       {title ? (
-        <AriaHeader className="px-2 pb-0.5 pt-1 text-ui-sm font-medium text-foreground-subtlest">
+        <AriaHeader className="px-1.5 pb-0.5 pt-0.5 text-ui-sm font-medium text-foreground-subtlest">
           {title}
         </AriaHeader>
       ) : null}

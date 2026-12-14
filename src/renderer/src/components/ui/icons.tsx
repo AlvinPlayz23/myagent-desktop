@@ -55,6 +55,7 @@ import {
   FolderTreeIcon,
   LayoutAlignLeftIcon,
   LayoutAlignRightIcon,
+  ListViewIcon,
   Loading03Icon,
   Message01Icon,
   MoreHorizontalIcon,
@@ -119,6 +120,7 @@ export const ArrowUpTray = makeIcon(Upload04Icon)
 export const HelpCircle = makeIcon(HelpCircleIcon)
 export const LayoutAlignLeft = makeIcon(LayoutAlignLeftIcon)
 export const LayoutAlignRight = makeIcon(LayoutAlignRightIcon)
+export const ListIcon = makeIcon(ListViewIcon)
 export const Loading03 = makeIcon(Loading03Icon)
 export const Message01 = makeIcon(Message01Icon)
 export const MoreHorizontal = makeIcon(MoreHorizontalIcon)
