@@ -577,7 +577,7 @@ export default function Chat({
             disabled={findRanges.length === 0}
             aria-label="Previous match"
             title="Previous match"
-            className="grid size-6 cursor-pointer place-items-center rounded-md text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+            className="grid size-6 cursor-pointer place-items-center rounded-md text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
           >
             <ChevronUp size={14} strokeWidth={1.8} />
           </button>
@@ -587,7 +587,7 @@ export default function Chat({
             disabled={findRanges.length === 0}
             aria-label="Next match"
             title="Next match"
-            className="grid size-6 cursor-pointer place-items-center rounded-md text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+            className="grid size-6 cursor-pointer place-items-center rounded-md text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
           >
             <ChevronDown size={14} strokeWidth={1.8} />
           </button>
@@ -614,7 +614,7 @@ export default function Chat({
       >
       <div className="mx-auto flex max-w-3xl flex-col px-5 pb-6 pt-7 sm:px-8" ref={contentRef}>
         {chat.items.length === 0 && !chat.streaming && (
-          <div className="mt-[10vh] flex flex-col gap-2 px-1 [animation:rise_0.4s_ease]">
+          <div className="mt-[10vh] flex flex-col gap-2 px-1 rise-in">
             <h2 className="text-balance text-ui-xl font-medium leading-tight tracking-[-0.02em] text-foreground">
               What should we work on in{' '}
               <span className="text-foreground-subtle">{chat.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'this folder'}</span>?

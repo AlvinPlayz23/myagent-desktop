@@ -25,6 +25,7 @@ import { BLOOM_FAST, EASE_IN, EASE_OUT, bloomDown } from '../motion'
 import { cn, relTime } from '../util'
 import { runIndicatorColorValue, type RunIndicatorStyle, type SidebarRunColor, type SidebarVariant } from '../preferences'
 import RunIndicator from './RunIndicator'
+import ProjectAvatar from './ProjectAvatar'
 import { formatCombo } from '../shortcuts'
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from './ui/tooltip'
 import {
@@ -429,12 +430,12 @@ function Sidebar({
             <motion.button
               initial={false}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.12, ease: EASE_OUT }}
+              transition={BLOOM_FAST}
               className={cn(
-                'group relative flex w-full min-h-[28px] items-center gap-2 rounded-md px-2 py-1 text-left outline-none',
+                'group relative flex w-full min-h-[30px] items-center gap-2 rounded-md px-2 py-1 text-left outline-none',
                 'transition-[background-color] duration-[var(--duration-instant)]',
                 'focus-visible:ring-2 focus-visible:ring-ring',
-                active ? 'bg-selected' : 'hover:bg-hover',
+                active ? 'bg-selected' : 'hover:bg-hover active:bg-selected',
                 held && !active && 'bg-hover',
                 muted && 'opacity-70 hover:opacity-100'
               )}
@@ -442,12 +443,17 @@ function Sidebar({
               title={detail}
               aria-current={active ? 'true' : undefined}
             >
-            <span className="grid size-4 shrink-0 place-items-center" aria-hidden>
+            <span className="pointer-events-none grid size-4 shrink-0 place-items-center" aria-hidden>
               {running ? (
                 <RunIndicator variant={runIndicator} color={runIndicatorColorValue(sidebarRunColor)} />
               ) : (
                 isPinned(session.id) ? (
                   <Pin02 size={14} strokeWidth={1.6} className={active ? 'text-foreground' : 'text-foreground-subtle'} />
+                ) : project ? (
+                  // Every folder has a stable colour and letter, so a flat
+                  // cross-project list still says which project a row belongs
+                  // to without spending a second text line on it.
+                  <ProjectAvatar cwd={session.cwd} name={project.name} size={16} />
                 ) : (
                   <HugeiconsIcon
                     icon={Message01Icon}
@@ -469,12 +475,16 @@ function Sidebar({
             >
               {label(session)}
             </span>
-            <span className="hidden min-w-0 max-w-[45%] shrink-0 truncate text-ui-xs leading-[15px] text-foreground-subtlest group-hover:block">
-              {project?.name ?? 'project'}
-            </span>
-            {running && (
+            {/* One metadata slot on the right: the live state when there is one,
+                otherwise when the session last moved. Fixed, never reflowing the
+                title on hover. */}
+            {running ? (
               <span className="shrink-0 text-ui-xs leading-[15px] font-medium text-[color:var(--busy)]">
                 Working
+              </span>
+            ) : (
+              <span className={cn('shrink-0 text-ui-xs leading-[15px] tabular-nums', active ? 'text-foreground-subtle' : 'text-foreground-subtlest')}>
+                {relTime(session.modified)}
               </span>
             )}
             </motion.button>
@@ -506,7 +516,7 @@ function Sidebar({
             onClick={() => onOpen(session.id)}
             title={label(session)}
           >
-            <span className="grid size-4 shrink-0 place-items-center" aria-hidden>
+            <span className="pointer-events-none grid size-4 shrink-0 place-items-center" aria-hidden>
               {running ? (
                 <RunIndicator variant={runIndicator} color={runIndicatorColorValue(sidebarRunColor)} />
               ) : isPinned(session.id) ? (
@@ -523,7 +533,7 @@ function Sidebar({
             >
               {label(session)}
             </span>
-            <span className="shrink-0 font-mono text-ui-xs text-muted-foreground">
+            <span className="shrink-0 text-ui-xs leading-[15px] tabular-nums text-foreground-subtlest">
               {relTime(session.modified)}
             </span>
           </button>
@@ -758,7 +768,7 @@ function Sidebar({
                         Projects
                       </span>
                       <button
-                        className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+                        className="grid size-6 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
                         title="Add project…"
                         aria-label="Add project…"
                         onClick={onAddProject}
@@ -912,7 +922,7 @@ function Sidebar({
                       {searching ? 'No matching sessions' : knownProjects.length === 0 ? 'No projects yet' : 'No sessions here'}
                     </p>
                     <button
-                      className="mt-2.5 inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2.5 text-ui-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+                      className="mt-2.5 inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2.5 text-ui-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
                       onClick={newSessionAction}
                     >
                       <CirclePlus size={16} />
@@ -927,7 +937,7 @@ function Sidebar({
                 {archived.length > 0 && (
                   <div className="mt-3">
                     <button
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground-subtlest transition-colors hover:bg-hover hover:text-foreground"
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground-subtlest outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
                       onClick={() => {
                         setArchivedShown(ARCHIVED_INITIAL)
                         setArchivedOpen((value) => !value)
@@ -998,7 +1008,7 @@ function Sidebar({
                                   open: { opacity: 1, transition: { duration: 0.18, ease: EASE_OUT } },
                                   closed: { opacity: 0, transition: { duration: 0.1, ease: EASE_IN } }
                                 }}
-                                className="flex h-8 w-full items-center rounded-lg px-2.5 text-left text-ui-sm text-foreground-subtlest transition-colors hover:bg-hover hover:text-foreground"
+                                className="flex h-8 w-full items-center rounded-lg px-2.5 text-left text-ui-sm text-foreground-subtlest outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
                                 onClick={() => setArchivedShown((value) => value + ARCHIVED_PAGE)}
                               >
                                 Show {Math.min(ARCHIVED_PAGE, archived.length - archivedShown)} more
@@ -1026,7 +1036,7 @@ function Sidebar({
                 'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-ui-sm font-medium outline-none',
                 'focus-visible:ring-2 focus-visible:ring-ring',
                 settingsOpen ? 'bg-selected text-foreground' : 'text-muted-foreground',
-                !settingsOpen && !settling && 'transition-colors hover:bg-hover hover:text-foreground'
+                !settingsOpen && !settling && 'transition-colors hover:bg-hover hover:text-foreground active:bg-selected'
               )}
               title="Settings"
               aria-label="Settings"
@@ -1113,7 +1123,7 @@ function Sidebar({
 
             <div className="mt-1 border-t border-border/60 pt-1">
               <button
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ui-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ui-sm text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => {
                   setProjectMenuOpen(false)
                   onAddProject()

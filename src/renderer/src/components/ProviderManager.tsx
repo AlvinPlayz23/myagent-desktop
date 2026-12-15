@@ -19,7 +19,7 @@ const isBuiltinEntry = (entry: ProviderEntry): boolean =>
   entry.origin != null ? entry.origin === 'builtin' : entry.source === 'auth'
 
 const fieldClass =
-  'block h-8 w-full rounded-md border border-input bg-background px-2.5 text-ui-sm text-foreground outline-none transition-colors duration-[var(--duration-instant)] placeholder:text-foreground-subtlest hover:border-input-border-hover focus-visible:border-input-border-hover focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60'
+  'block h-8 w-full rounded-md border border-input bg-background px-2.5 text-ui-sm text-foreground outline-none transition-colors duration-[var(--duration-instant)] placeholder:text-foreground-subtlest hover:border-input-border-hover focus-visible:border-input-border-hover focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-[var(--disabled-opacity)]'
 
 const panel = {
   initial: { opacity: 0, y: 6 },

@@ -270,7 +270,7 @@ export default function ModelEffortPicker({
           cycleProvider(-1)
         }}
         disabled={providerList.length <= 1}
-        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
         aria-label="Previous provider"
       >
         <ChevronRight size={14} className="rotate-180" />
@@ -287,7 +287,7 @@ export default function ModelEffortPicker({
           cycleProvider(1)
         }}
         disabled={providerList.length <= 1}
-        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
         aria-label="Next provider"
       >
         <ChevronRight size={14} />

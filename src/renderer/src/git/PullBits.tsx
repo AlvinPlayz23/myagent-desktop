@@ -238,7 +238,7 @@ export function IconButton({
       onClick={onClick}
       className={cn(
         'grid size-7 shrink-0 place-items-center rounded-lg outline-none transition-colors duration-[var(--duration-instant)]',
-        'focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40',
+        'focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]',
         active ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-hover hover:text-foreground',
         className
       )}

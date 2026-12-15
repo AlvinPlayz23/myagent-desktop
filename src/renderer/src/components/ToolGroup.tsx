@@ -130,7 +130,7 @@ function ToolGroup({
     <section className="mt-5">
       <button
         type="button"
-        className="group -mx-1.5 flex min-h-7 max-w-full items-center gap-1.5 rounded-lg px-1.5 text-left text-ui-base text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="group -mx-1.5 flex min-h-7 max-w-full items-center gap-1.5 rounded-xl px-1.5 text-left text-ui-base text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
       >

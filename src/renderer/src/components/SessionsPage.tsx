@@ -433,7 +433,7 @@ export default function SessionsPage({
                 type="button"
                 onClick={() => selectedCwd && onCompose(selectedCwd)}
                 disabled={!selectedCwd}
-                className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-ui-sm font-medium text-foreground outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-ui-sm font-medium text-foreground outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
                 title="Start a new session in this folder"
               >
                 <CirclePlus size={15} />

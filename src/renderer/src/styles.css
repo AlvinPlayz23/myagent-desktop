@@ -264,6 +264,16 @@
       opacity: 0;
     }
   }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
   @keyframes label-shine {
     0%,
     18% {
@@ -849,11 +859,24 @@
   --shadow-pop:
     0 0 0 1px var(--border-seam),
     0 2px 0 rgb(var(--shadow-ink) / calc(0.10 * var(--shadow-strength)));
+
+  /* One dim for anything that disables itself. A dead control has to read as
+     dead in the same way everywhere; three different opacities made a disabled
+     send button look enabled and a disabled menu item look broken. */
+  --disabled-opacity: 0.5;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  /* One focus ring for the whole app. Components may opt into a ring utility on
+     top of this; the point is that a control which forgot one still shows where
+     focus went. `:where()` keeps specificity at zero so any local
+     `focus-visible:ring-*` (or an intentional `outline-none`) still wins. */
+  :where(button, [role='button'], a[href], input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   html,
   body,
@@ -2174,6 +2197,8 @@
   width: 46px;
   height: 36px;
   place-items: center;
+  /* Caption buttons behave like the OS: arrow cursor, not a hand. */
+  cursor: default;
   color: var(--muted-foreground);
   transition:
     background-color var(--duration-quick) var(--ease-smooth-out),
@@ -2261,12 +2286,20 @@
 }
 
 /* ── chat markdown (ported from t3code) ─────────────────────────────────── */
+/* Entrance for content that appears in place: the empty state, a reasoning
+   block, a streamed line. These referenced a `rise` keyframe that was never
+   defined, so they snapped in with no entrance at all. */
+.rise-in {
+  animation: rise 240ms var(--ease-smooth-out) both;
+}
+
 .chat-markdown {
   min-width: 0;
   overflow-wrap: anywhere;
   word-break: break-word;
   line-height: 1.65;
 }
+
 .chat-markdown > :first-child {
   margin-top: 0;
 }
@@ -2575,20 +2608,27 @@
     background-color var(--duration-quick) var(--ease-smooth-out),
     border-color var(--duration-quick) var(--ease-smooth-out),
     color var(--duration-quick) var(--ease-smooth-out);
-  outline: none;
 }
 .chip:hover {
   background: var(--hover);
   border-color: var(--input);
   color: var(--foreground);
 }
+.chip:active {
+  background: var(--selected);
+  border-color: var(--input);
+}
 .chip.chip-active {
   background: var(--selected);
   border-color: var(--input);
   color: var(--foreground);
 }
+.chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 .chip:disabled {
-  opacity: 0.40;
+  opacity: var(--disabled-opacity);
   cursor: default;
   pointer-events: none;
 }

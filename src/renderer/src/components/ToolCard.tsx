@@ -48,7 +48,7 @@ function ToolCard({ run }: { run: ToolRun }): JSX.Element {
   return (
     <div className="tool-row my-0 flex flex-col text-ui-base">
       <button
-        className="-mx-1.5 flex min-h-8 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="-mx-1.5 flex min-h-8 items-center gap-2.5 rounded-xl px-1.5 py-1 text-left outline-none transition-colors hover:bg-hover active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >

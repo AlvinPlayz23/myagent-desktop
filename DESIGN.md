@@ -148,6 +148,25 @@ Radius follows the nesting of visible rounded containers.
 - `rounded-full` only for deliberate pills/circles.
 - No arbitrary radius values, no bare `rounded`.
 
+## States
+
+Every control carries the same four states, in the same vocabulary:
+
+- **Hover** is `hover:bg-hover` (or `hover:bg-selected` for an already-tinted
+  control). Never a colour that appears nowhere else.
+- **Pressed** is `active:bg-selected`; a primary action may also press in with
+  `active:scale-[0.96]`. Hover without a press state reads as a web page.
+- **Focus** is one rule in the base layer: a 2px `var(--ring)` outline at 2px
+  offset on `:focus-visible`. Components may add their own ring utility, but a
+  control that forgets one must still show focus. Never ship `outline-none`
+  without a replacement on the same element.
+- **Disabled** uses `--disabled-opacity` (0.5) through
+  `disabled:opacity-[var(--disabled-opacity)]` and drops to `cursor: default`.
+  Do not pick a local opacity.
+
+Buttons, rows and menu items are pointer-cursored; caption buttons
+(`.window-control`) and text keep the arrow, as native apps do.
+
 ## Motion
 
 Use the shared tokens in `styles.css` (durations `--duration-*`, easings
@@ -155,6 +174,10 @@ Use the shared tokens in `styles.css` (durations `--duration-*`, easings
 inside ~120ms, whole surfaces inside ~220ms. Favor opacity/transform. No
 animated `filter`/blur and no static `will-change` in a class rule outside
 `components/ui/`. Enforced by `npm run lint:motion`.
+
+Content that appears in place (the empty state, a reasoning block, a streamed
+line) uses `.rise-in` — 240ms `rise` on `--ease-smooth-out`. Do not invent a new
+entrance keyframe per component, and never reference one that is not defined.
 
 ## Elevation
 
@@ -174,7 +197,11 @@ icon SVGs and no other icon library.
 
 `Settings → Navigation` picks one of two mutually exclusive models. The
 `sidebar` mode keeps the persistent, collapsible rail and leaves the titlebar
-free; the strip then shows the open session's project avatar and title. The
+free; the strip then shows the open session's project avatar and title. Inbox
+rows lead with the project avatar (or the run indicator, or a pin), then the
+title, then one fixed metadata slot: `Working` while a run is live, otherwise
+the relative time. The project name lives in the row tooltip, not in a
+hover-revealed column that reflows the title. The
 `tabs` mode removes the rail entirely and uses the titlebar tab strip as the
 navigation; a `ListIcon` button beside the app name toggles `SessionsPage.tsx`,
 a full content-plane browser (never a popover) scoped to one project folder at

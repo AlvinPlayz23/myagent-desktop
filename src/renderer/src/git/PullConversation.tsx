@@ -123,7 +123,7 @@ export default function PullConversation({ cwd, number, data, demo, onPosted }: 
               disabled={demo || sending}
               placeholder={demo ? 'Commenting needs the GitHub CLI — this window is showing demo data.' : 'Write a comment… Type @ to mention someone'}
               aria-label="Write a comment"
-              className="block max-h-52 min-h-[42px] w-full resize-none rounded-t-xl bg-transparent px-3.5 py-3 text-ui-caption leading-relaxed text-foreground outline-none placeholder:text-foreground-subtlest disabled:opacity-60"
+              className="block max-h-52 min-h-[42px] w-full resize-none rounded-t-xl bg-transparent px-3.5 py-3 text-ui-caption leading-relaxed text-foreground outline-none placeholder:text-foreground-subtlest disabled:opacity-[var(--disabled-opacity)]"
             />
             <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
               {error ? (
@@ -149,7 +149,7 @@ export default function PullConversation({ cwd, number, data, demo, onPosted }: 
                 onClick={() => void submit()}
                 className={cn(
                   'grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground outline-none transition-opacity duration-[var(--duration-instant)]',
-                  'hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35'
+                  'hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]'
                 )}
               >
                 {sending ? <Loading03 size={13} className="animate-spin" /> : <ArrowUp02 size={13} strokeWidth={2} />}

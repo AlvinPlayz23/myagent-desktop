@@ -63,11 +63,11 @@ export default function Thinking({
       : undefined
 
   return (
-    <div className="flex flex-col font-sans [animation:rise_0.32s_cubic-bezier(0.22,1,0.36,1)]">
+    <div className="flex flex-col font-sans rise-in">
       <button
         type="button"
         className={cn(
-          '-ml-1.5 flex min-h-7 items-center gap-1.5 self-start rounded-lg px-1.5 py-0.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+          '-ml-1.5 flex min-h-7 items-center gap-1.5 self-start rounded-lg px-1.5 py-0.5 text-left outline-none transition-colors hover:bg-hover active:bg-selected focus-visible:ring-2 focus-visible:ring-ring',
           live && 'cursor-default'
         )}
         aria-expanded={expanded}
@@ -113,7 +113,7 @@ export default function Thinking({
                 {paragraphs.map((paragraph, i) => (
                   <p
                     key={i}
-                    className="m-0 whitespace-pre-wrap text-ui-caption font-[425] leading-5 tracking-[-0.005em] text-muted-foreground [animation:rise_0.42s_cubic-bezier(0.22,1,0.36,1)]"
+                    className="m-0 whitespace-pre-wrap text-ui-caption font-[425] leading-5 tracking-[-0.005em] text-muted-foreground rise-in"
                   >
                     {paragraph}
                   </p>

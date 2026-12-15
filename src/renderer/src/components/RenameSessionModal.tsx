@@ -80,7 +80,7 @@ export default function RenameSessionModal({ initialTitle, onClose, onSave }: Pr
         </div>
         <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
           <button type="button" className="rounded-full px-3 py-1.5 text-ui-sm font-medium text-muted-foreground hover:bg-hover hover:text-foreground" onClick={onClose} disabled={saving}>Cancel</button>
-          <button type="submit" className="rounded-full bg-foreground px-3.5 py-1.5 text-ui-sm font-medium text-background disabled:opacity-50" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+          <button type="submit" className="rounded-full bg-foreground px-3.5 py-1.5 text-ui-sm font-medium text-background disabled:opacity-[var(--disabled-opacity)]" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
         </div>
       </motion.form>
     </motion.div>

@@ -10,7 +10,7 @@ import { Button } from './ui/button'
 import { cn, relTime } from '../util'
 import type { CommandName } from '../commands'
 import type { ComposerVariant, EffortSelectorVariant, ModelSelectorVariant } from '../preferences'
-import { BLOOM_FAST, EASE_OUT } from '../motion'
+import { BLOOM_FAST, disclosure } from '../motion'
 
 interface Props {
   loading: boolean
@@ -250,10 +250,10 @@ function Home(props: Props): JSX.Element {
                   {recentsOpen && (
                     <motion.ul
                       key="recent-list"
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2, ease: EASE_OUT }}
+                      variants={disclosure}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
                       className="m-0 list-none overflow-hidden p-0"
                     >
                       {recents.map((session) => (

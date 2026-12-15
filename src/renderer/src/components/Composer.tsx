@@ -22,12 +22,6 @@ import {
 } from '../reviewComments'
 
 // ----------------------------------------------------------------------
-// Physics & Colors
-// ----------------------------------------------------------------------
-const SPRING_TRANSITION = "max-width 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), height 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)"
-const EASE_EXPAND = "cubic-bezier(0.22, 1, 0.36, 1)"
-
-// ----------------------------------------------------------------------
 // Sub-components requested by USER
 // ----------------------------------------------------------------------
 
@@ -61,6 +55,23 @@ function ClipIcon(): JSX.Element {
 
 function CloseIcon(): JSX.Element {
   return <HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2} aria-hidden />
+}
+
+/**
+ * The composer's primary action. Quiet while it is only a microphone, filled
+ * once a prompt is ready to send or a run can be stopped: the button must not
+ * out-shout the field it belongs to. Press scales it a hair so a click lands.
+ */
+function actionButtonClass(filled: boolean): string {
+  return cn(
+    'flex size-8 shrink-0 items-center justify-center rounded-lg outline-none',
+    'transition-[background-color,color,opacity,scale] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]',
+    'focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96]',
+    'disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]',
+    filled
+      ? 'bg-primary text-primary-foreground hover:opacity-90'
+      : 'text-foreground-subtle hover:bg-hover hover:text-foreground'
+  )
 }
 
 function ShieldIcon(): JSX.Element {
@@ -1308,7 +1319,7 @@ function Composer({
             className="mb-2 flex min-h-10 items-center justify-between gap-3 rounded-lg bg-destructive/8 px-3 text-ui-sm text-destructive-foreground shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--destructive)_20%,transparent)]"
           >
             <span>{attachmentError}</span>
-            <button type="button" onClick={() => setAttachmentError(null)} className="grid size-8 shrink-0 place-items-center rounded-lg text-destructive-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive-foreground" aria-label="Dismiss attachment error">
+            <button type="button" onClick={() => setAttachmentError(null)} className="grid size-8 shrink-0 place-items-center rounded-lg text-destructive-foreground/70 outline-none transition-colors hover:bg-destructive/10 hover:text-destructive-foreground active:bg-destructive/15 focus-visible:ring-2 focus-visible:ring-ring" aria-label="Dismiss attachment error">
               <CloseIcon />
             </button>
           </motion.div>
@@ -1320,7 +1331,7 @@ function Composer({
           and command menu visually connected instead of floating as separate tabs. */}
       <div
         aria-hidden={trayHeight === 0}
-        style={{ height: trayHeight, transition: `height ${noticeRows > 0 ? 'var(--toast-open)' : '0.14s'} ${noticeRows > 0 ? 'var(--toast-ease)' : EASE_EXPAND}` }}
+        style={{ height: trayHeight, transition: `height ${noticeRows > 0 ? 'var(--toast-open)' : 'var(--duration-fast)'} ${noticeRows > 0 ? 'var(--toast-ease)' : 'var(--ease-smooth-out)'}` }}
         className="relative z-0 w-full overflow-hidden"
       >
         <div
@@ -1333,7 +1344,7 @@ function Composer({
             paddingBottom: 8,
             transform: trayHeight > 0 ? 'translateY(0)' : 'translateY(100%)',
             opacity: trayHeight > 0 ? 1 : 0,
-            transition: `transform ${noticeRows > 0 ? 'var(--toast-open)' : '0.14s'} ${noticeRows > 0 ? 'var(--toast-ease)' : EASE_EXPAND}, opacity 0.1s ease-out`
+            transition: `transform ${noticeRows > 0 ? 'var(--toast-open)' : 'var(--duration-fast)'} ${noticeRows > 0 ? 'var(--toast-ease)' : 'var(--ease-smooth-out)'}, opacity var(--duration-quick) var(--ease-smooth-out)`
           }}
           className="flex flex-col overflow-hidden rounded-t-lg border border-b-0 border-border bg-muted"
         >
@@ -1356,7 +1367,7 @@ function Composer({
                 <button
                   type="button"
                   onClick={onDismissNotice}
-                  className="grid size-5 shrink-0 place-items-center rounded-md text-foreground-subtlest transition-colors hover:bg-hover hover:text-foreground"
+                  className="grid size-5 shrink-0 place-items-center rounded-md text-foreground-subtlest outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label="Dismiss notice"
                   title="Dismiss"
                 >
@@ -1547,7 +1558,7 @@ function Composer({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => fileInput.current?.click()}
                 disabled={submitting || attachments.length >= MAX_ATTACHMENTS}
-                className="grid size-7 shrink-0 place-items-center rounded-full border border-input text-muted-foreground outline-none transition-colors hover:border-input-border-hover hover:bg-hover hover:text-foreground disabled:opacity-40"
+                className="grid size-7 shrink-0 place-items-center rounded-full border border-input text-muted-foreground outline-none transition-colors hover:border-input-border-hover hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
                 title="Attach images"
                 aria-label="Attach images"
               >
@@ -1558,7 +1569,7 @@ function Composer({
                 {/* Audio wave overlay while recording */}
                 <div
                   className={cn(
-                    'flex h-7 items-center justify-end gap-[3px] overflow-hidden transition-all duration-150 ease-[var(--ease-smooth-out)]',
+                    'flex h-7 items-center justify-end gap-[3px] overflow-hidden transition-[width,opacity] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]',
                     isRecording ? 'w-16 opacity-100' : 'pointer-events-none w-0 opacity-0'
                   )}
                 >
@@ -1574,7 +1585,7 @@ function Composer({
                 {running && (
                   <button
                     type="button"
-                    className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:opacity-40"
+                    className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
                     title="Queue as follow-up (Ctrl+Enter)"
                     onClick={() => void submit(true)}
                     disabled={!canSubmit || submitting}
@@ -1590,7 +1601,7 @@ function Composer({
                     type="button"
                     onMouseDown={(e) => { e.preventDefault(); e.stopPropagation() }}
                     onClick={() => void startRecording()}
-                    className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+                    className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
                     title="Voice input"
                     aria-label="Use voice input"
                   >
@@ -1678,7 +1689,7 @@ function Composer({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => fileInput.current?.click()}
             disabled={submitting || attachments.length >= MAX_ATTACHMENTS}
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:opacity-40"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
             title="Attach images"
             aria-label="Attach images"
           >
@@ -1743,7 +1754,7 @@ function Composer({
               type="button"
               onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
               onClick={() => void startRecording()}
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+              className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
               title="Voice input"
               aria-label="Use voice input"
             >
@@ -1754,7 +1765,7 @@ function Composer({
           {/* Recording visualizer */}
           <div
             className={cn(
-              'flex h-8 items-center justify-end gap-[3px] overflow-hidden transition-all duration-150 ease-[var(--ease-smooth-out)]',
+              'flex h-8 items-center justify-end gap-[3px] overflow-hidden transition-[width,opacity] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]',
               isRecording ? 'w-14 opacity-100' : 'w-0 opacity-0 pointer-events-none'
             )}
           >
@@ -1770,7 +1781,7 @@ function Composer({
           {running && (
             <button
               type="button"
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:opacity-40"
+              className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
               title="Queue as follow-up (Ctrl+Enter)"
               onClick={() => void submit(true)}
               disabled={!canSubmit || submitting}
@@ -1793,16 +1804,16 @@ function Composer({
             onClick={onActionButtonClick}
             disabled={submitting}
             aria-label={showArrow ? "Send prompt" : showStop ? "Stop recording or generation" : "Use voice input"}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground outline-none transition-all duration-[var(--duration-quick)] hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring cursor-default disabled:opacity-50"
+            className={actionButtonClass(showArrow || showStop)}
           >
             <span className="relative flex h-full w-full items-center justify-center">
-              <span className={cn("absolute inset-0 flex items-center justify-center transition-all duration-150 ease-[var(--ease-smooth-out)]", showArrow ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 rotate-45 pointer-events-none")}>
+              <span className={cn("absolute inset-0 flex items-center justify-center transition-[opacity,scale,rotate] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]", showArrow ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 rotate-45 pointer-events-none")}>
                 <ArrowUpIcon />
               </span>
-              <span className={cn("absolute inset-0 flex items-center justify-center transition-all duration-150 ease-[var(--ease-smooth-out)]", showMic ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 -rotate-45 pointer-events-none")}>
+              <span className={cn("absolute inset-0 flex items-center justify-center transition-[opacity,scale,rotate] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]", showMic ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 -rotate-45 pointer-events-none")}>
                 <WaveformIcon />
               </span>
-              <span className={cn("absolute inset-0 flex items-center justify-center transition-all duration-150 ease-[var(--ease-smooth-out)]", showStop ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 rotate-45 pointer-events-none")}>
+              <span className={cn("absolute inset-0 flex items-center justify-center transition-[opacity,scale,rotate] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]", showStop ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 rotate-45 pointer-events-none")}>
                 <StopIcon />
               </span>
             </span>
@@ -1877,7 +1888,7 @@ function Composer({
               {/* Audio Wave Visualizer Overlay */}
               <div
                 className={cn(
-                  'flex h-8 items-center justify-end gap-[3px] overflow-hidden transition-all duration-150 ease-[var(--ease-smooth-out)]',
+                  'flex h-8 items-center justify-end gap-[3px] overflow-hidden transition-[width,opacity] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]',
                   isRecording ? 'w-16 opacity-100' : 'w-0 opacity-0 pointer-events-none'
                 )}
               >
@@ -1893,7 +1904,7 @@ function Composer({
               {running && (
                 <button
                   type="button"
-                  className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:opacity-40"
+                  className="grid size-8 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
                   title="Queue as follow-up (Ctrl+Enter)"
                   onClick={() => void submit(true)}
                   disabled={!canSubmit || submitting}
@@ -1911,16 +1922,16 @@ function Composer({
                 onClick={onActionButtonClick}
                 disabled={submitting}
                 aria-label={showArrow ? "Send prompt" : showStop ? "Stop recording or generation" : "Use voice input"}
-                className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground outline-none transition-all duration-[var(--duration-quick)] hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring cursor-default disabled:opacity-50"
+                className={actionButtonClass(showArrow || showStop)}
               >
                 <span className="relative flex h-full w-full items-center justify-center">
-                  <span className={cn("absolute inset-0 flex items-center justify-center transition-all duration-150 ease-[var(--ease-smooth-out)]", showArrow ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 rotate-45 pointer-events-none")}>
+                  <span className={cn("absolute inset-0 flex items-center justify-center transition-[opacity,scale,rotate] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]", showArrow ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 rotate-45 pointer-events-none")}>
                     <ArrowUpIcon />
                   </span>
-                  <span className={cn("absolute inset-0 flex items-center justify-center transition-all duration-150 ease-[var(--ease-smooth-out)]", showMic ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 -rotate-45 pointer-events-none")}>
+                  <span className={cn("absolute inset-0 flex items-center justify-center transition-[opacity,scale,rotate] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]", showMic ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 -rotate-45 pointer-events-none")}>
                     <MicIcon />
                   </span>
-                  <span className={cn("absolute inset-0 flex items-center justify-center transition-all duration-150 ease-[var(--ease-smooth-out)]", showStop ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 rotate-45 pointer-events-none")}>
+                  <span className={cn("absolute inset-0 flex items-center justify-center transition-[opacity,scale,rotate] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]", showStop ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-50 rotate-45 pointer-events-none")}>
                     <StopIcon />
                   </span>
                 </span>

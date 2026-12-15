@@ -143,7 +143,7 @@ export default function FolderPicker({ startPath, onClose, onSelect }: Props): J
               aria-label="Parent folder"
               onClick={() => parent && open(parent)}
               disabled={!parent}
-              className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+              className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
             >
               <ArrowLeft01 size={14} strokeWidth={1.8} />
             </button>

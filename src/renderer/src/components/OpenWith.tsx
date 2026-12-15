@@ -69,7 +69,7 @@ function OpenWith({ cwd, disabled }: { cwd: string; disabled?: boolean }): JSX.E
         title={cwd}
         onClick={() => setOpen((v) => !v)}
         className={
-          'flex h-7 items-center gap-1.5 rounded-full border border-border bg-card/70 pl-2.5 pr-2 text-ui-sm font-medium text-foreground shadow-sm transition-colors hover:bg-card disabled:pointer-events-none disabled:opacity-40 ' +
+          'flex h-7 items-center gap-1.5 rounded-full border border-border bg-card/70 pl-2.5 pr-2 text-ui-sm font-medium text-foreground shadow-sm transition-colors hover:bg-card disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)] ' +
           (open ? 'bg-selected' : '')
         }
       >

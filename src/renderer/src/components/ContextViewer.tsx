@@ -268,7 +268,7 @@ function ContextCard({ snapshot, limit, percent, remaining, color, canCompact, c
           type="button"
           onClick={onCompact}
           disabled={!canCompact}
-          className="ctx-act rounded-md px-2 py-1 font-medium text-foreground outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+          className="ctx-act rounded-md px-2 py-1 font-medium text-foreground outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
         >
           {compacting ? 'Compacting…' : 'Compact'}
         </button>

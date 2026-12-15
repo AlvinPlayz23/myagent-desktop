@@ -745,7 +745,7 @@ function GitPanel({ cwd, onClose, onExpand }: Props): JSX.Element {
           title="Fetch"
           disabled={!!busy}
           onClick={() => act('fetch', () => window.myagent.git.fetch(cwd))}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:opacity-40"
+          className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:opacity-[var(--disabled-opacity)]"
         >
           {busy === 'fetch' ? <Loading03 size={14} className="animate-spin" /> : <Rotate01 size={14} strokeWidth={1.8} />}
         </button>
@@ -899,7 +899,7 @@ function GitPanel({ cwd, onClose, onExpand }: Props): JSX.Element {
             rows={2}
             disabled={!!busy}
             aria-label="Commit message"
-            className="block max-h-40 min-h-[52px] w-full resize-none border-0 bg-transparent px-2.5 py-1 text-ui-sm leading-5 text-foreground outline-none placeholder:text-foreground-subtlest disabled:opacity-60"
+            className="block max-h-40 min-h-[52px] w-full resize-none border-0 bg-transparent px-2.5 py-1 text-ui-sm leading-5 text-foreground outline-none placeholder:text-foreground-subtlest disabled:opacity-[var(--disabled-opacity)]"
           />
           <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
             {message ? (
@@ -924,7 +924,7 @@ function GitPanel({ cwd, onClose, onExpand }: Props): JSX.Element {
             type="button"
             disabled={!!busy || !message.trim() || staged.length === 0}
             onClick={() => void commitNow().catch(() => {})}
-            className="mt-1.5 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-ui-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+            className="mt-1.5 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-ui-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
           >
             {busy === 'commit' ? <Loading03 size={12} className="animate-spin" /> : <GitCommit01 size={12} />}
             Commit
@@ -950,7 +950,7 @@ function GitPanel({ cwd, onClose, onExpand }: Props): JSX.Element {
               disabled={!!busy}
               title={syncAction.hint}
               onClick={() => void act(syncAction.busyLabel, syncAction.op)}
-              className="mt-1.5 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-border text-ui-sm font-medium text-foreground transition-colors hover:bg-hover disabled:pointer-events-none disabled:opacity-40"
+              className="mt-1.5 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-border text-ui-sm font-medium text-foreground transition-colors hover:bg-hover disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
             >
               {busy === syncAction.busyLabel ? (
                 <Loading03 size={12} className="animate-spin" />

@@ -161,7 +161,7 @@ function CommentEditor({
           type="button"
           disabled={!draft.trim()}
           onClick={onSubmit}
-          className="h-6 rounded-md bg-brand px-2.5 text-ui-sm font-medium text-brand-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+          className="h-6 rounded-md bg-brand px-2.5 text-ui-sm font-medium text-brand-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
         >
           Add comment
         </button>

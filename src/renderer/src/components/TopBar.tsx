@@ -90,7 +90,7 @@ function MenuItem({
   return (
     <button
       role="menuitem"
-      className="flex h-7 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-ui-sm text-foreground outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+      className="flex h-7 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-ui-sm text-foreground outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]"
       onClick={onClick}
       disabled={disabled}
       title={title}
