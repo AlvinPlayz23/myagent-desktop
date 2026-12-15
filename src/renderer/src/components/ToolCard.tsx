@@ -59,7 +59,7 @@ function ToolCard({ run }: { run: ToolRun }): JSX.Element {
         <button
           className={cn(
             'flex min-h-8 w-full items-center gap-2.5 rounded-xl px-1.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            actionCount === 2 ? 'pr-14' : actionCount === 1 ? 'pr-9' : ''
+            actionCount === 2 ? 'pr-16' : actionCount === 1 ? 'pr-9' : ''
           )}
           onClick={() => setOpen(!open)}
           aria-expanded={open}
@@ -114,7 +114,7 @@ function ToolCard({ run }: { run: ToolRun }): JSX.Element {
             copy/open never also expands the row. The header reserves their
             width in `pr-*` so the summary never slides underneath them. */}
         {actionCount > 0 && (
-          <div className="pointer-events-none invisible absolute inset-y-0 right-1 z-10 flex items-center gap-0.5 opacity-0 transition-opacity duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] group-hover/row:visible group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-focus-within/row:visible group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100">
+          <div className="pointer-events-none invisible absolute inset-y-0 right-2 z-10 flex items-center gap-1 opacity-0 transition-opacity duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] group-hover/row:visible group-hover/row:pointer-events-auto group-hover/row:opacity-100 group-focus-within/row:visible group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100">
             {canOpen && openFile && path && (
               <button
                 type="button"

@@ -264,6 +264,36 @@ themselves left by their own padding). Folded sections open with the shared
 `disclosure` variants in `motion.ts`: height drives layout so content below
 glides, opacity trails height in and leads it out.
 
+Hovering a tool row fades in its actions on the right: open the file in the
+dock (when the args carry a path and a `FileNavigation` handler exists) and
+copy the output. The actions are siblings of the row toggle, never children -
+a button cannot nest another button - and the header reserves their width with
+`pr-*` so the summary never slides underneath them. They are `invisible` until
+hover/focus, so they stay out of the tab order while hidden. Edit/write rows
+carry `+n −m` from `buildToolDiff` beside the label; the expanded panel reuses
+`DiffView`.
+
+## Code blocks
+
+Fenced code is tokenised with Prism (`highlight.ts`) and rendered as React
+spans, never as HTML strings. Grammars load for the languages agent output
+actually uses (TS/TSX, JS/JSX, JSON, Bash, Python, Go, Rust, CSS, HTML, YAML,
+Markdown, diff); an unknown fence falls back to plain text instead of an empty
+block. Aliases (`ts`, `sh`, `yml`, `html`…) normalise to a grammar and a
+display label.
+
+Token colours are `--syntax-*`, a fixed editor-style palette per mode rather
+than mixes of the theme anchors: code keeps its own `--code` surface across all
+themes, so the tokens must stay legible on all of them. Add a role to the
+`.token` block in `styles.css` when a new grammar needs one; do not inline a
+colour in a component.
+
+The bar holds the language label (left) and one copy control (right). Copy runs
+through `useCopyFeedback` (`clipboard.ts`): idle → copied/failed → idle after
+1.6s, with the timeout cleared on unmount and re-copy, a real failure state
+when both the async clipboard and the selection fallback are refused, and the
+result announced through `role="status"`. Never fake success.
+
 ## Components
 
 Reuse the primitives in `src/renderer/src/components/ui/` before inventing

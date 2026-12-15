@@ -130,7 +130,7 @@ function ToolGroup({
     <section className="mt-5">
       <button
         type="button"
-        className="group -mx-1.5 flex min-h-7 max-w-full items-center gap-1.5 rounded-xl px-1.5 text-left text-ui-base text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
+        className="group -mx-1.5 flex min-h-7 items-center gap-1.5 rounded-xl px-1.5 text-left text-ui-base text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
       >
@@ -140,7 +140,7 @@ function ToolGroup({
           icon={ArrowRight01Icon}
           size={14}
           strokeWidth={1.75}
-          className={cn('shrink-0 text-foreground-subtlest transition-[transform,color] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] group-hover:text-foreground', open && 'rotate-90')}
+          className={cn('ml-auto shrink-0 text-foreground-subtlest transition-[transform,color] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] group-hover:text-foreground', open && 'rotate-90')}
           aria-hidden
         />
       </button>

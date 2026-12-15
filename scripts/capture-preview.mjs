@@ -65,6 +65,42 @@ app.whenReady().then(async () => {
     await sleep(1500)
     await shot(dark, 'session-1280-dark')
 
+    // Same session in light mode, so the code block and tool rows can be
+    // compared across both palettes.
+    const lightClicked = await light.webContents.executeJavaScript(`(() => {
+      const rows = [...document.querySelectorAll('button, [role="button"], a')]
+      const row = rows.find((el) => /Rework session tabs/.test(el.textContent || ''))
+      if (row) { row.click(); return true }
+      return false
+    })()`)
+    console.log('light session row clicked:', lightClicked)
+    await sleep(1500)
+    await shot(light, 'session-1280-light')
+
+    // Unfold the tool group and put the pointer on the first tool row so the
+    // hover-revealed actions are part of the capture.
+    const unfolded = await dark.webContents.executeJavaScript(`(() => {
+      const rows = [...document.querySelectorAll('button')]
+      const group = rows.find((el) => /tool calls?/.test(el.textContent || ''))
+      if (!group) return false
+      group.click()
+      return true
+    })()`)
+    console.log('tool group unfolded:', unfolded)
+    await sleep(900)
+    const hover = await dark.webContents.executeJavaScript(`(() => {
+      const row = document.querySelector('.tool-row button')
+      if (!row) return null
+      const r = row.getBoundingClientRect()
+      return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }
+    })()`)
+    if (hover) {
+      dark.webContents.sendInputEvent({ type: 'mouseMove', x: hover.x, y: hover.y })
+      await sleep(400)
+    }
+    console.log('tool row hovered:', Boolean(hover))
+    await shot(dark, 'session-1280-dark-tools')
+
     // Sidebar settings, if reachable.
     const settings = await dark.webContents.executeJavaScript(`(() => {
       const rows = [...document.querySelectorAll('button')]
