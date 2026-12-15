@@ -451,6 +451,20 @@
   --destructive-foreground: #b91c1c;
   --diff-added-foreground: #15803d;
   --diff-removed-foreground: #b91c1c;
+  /* Syntax highlighting is a fixed, editor-style palette per mode rather than
+     a mix of the theme anchors: code blocks keep their own background across
+     every theme, so the token colours need to be legible on all of them.
+     Values are chosen for 4.5:1 on the light/dark --code surface at the
+     code-block font size. */
+  --syntax-comment: #6b7078;
+  --syntax-keyword: #a626a4;
+  --syntax-string: #347d33;
+  --syntax-number: #986801;
+  --syntax-function: #3a6fd8;
+  --syntax-type: #8a6700;
+  --syntax-variable: #c9402f;
+  --syntax-operator: #0f7d92;
+  --syntax-punctuation: #5f646c;
   --overlay: rgb(10 10 10 / 0.32);
   --shadow-ink: 20 20 20;
   --shadow-strength: 1;
@@ -487,6 +501,15 @@
   --destructive-foreground: #ff8a8a;
   --diff-added-foreground: #5ee79b;
   --diff-removed-foreground: #ff8a8a;
+  --syntax-comment: #8b919c;
+  --syntax-keyword: #c678dd;
+  --syntax-string: #98c379;
+  --syntax-number: #d19a66;
+  --syntax-function: #61afef;
+  --syntax-type: #e5c07b;
+  --syntax-variable: #e06c75;
+  --syntax-operator: #56b6c2;
+  --syntax-punctuation: #9aa1ab;
   --overlay: rgb(0 0 0 / 0.6);
   --shadow-ink: 0 0 0;
   --shadow-strength: 1.5;
@@ -2490,13 +2513,15 @@
   font-weight: 500;
 }
 .codeblock-copy {
-  display: grid;
+  display: inline-flex;
   position: relative;
-  width: 1.75rem;
   height: 1.75rem;
-  place-items: center;
-  border-radius: 0.5rem;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 0.4rem;
+  padding: 0 0.45rem;
   color: var(--muted-foreground);
+  font-size: var(--text-ui-sm);
   transition:
     color var(--duration-quick) var(--ease-smooth-out),
     background-color var(--duration-quick) var(--ease-smooth-out);
@@ -2504,6 +2529,85 @@
 .codeblock-copy:hover {
   background: var(--hover);
   color: var(--foreground);
+}
+.codeblock-copy[data-state='copied'] {
+  color: var(--success-foreground);
+}
+.codeblock-copy[data-state='failed'] {
+  color: var(--destructive-foreground);
+}
+.codeblock-copy-label {
+  line-height: 1;
+}
+
+/* Token colours. Prism emits `.token <type>`, so one class per grammar role
+   is enough; unknown roles keep the block's foreground. */
+.codeblock code {
+  color: var(--code-foreground);
+}
+.codeblock .token.comment,
+.codeblock .token.prolog,
+.codeblock .token.doctype,
+.codeblock .token.cdata {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+.codeblock .token.punctuation {
+  color: var(--syntax-punctuation);
+}
+.codeblock .token.keyword,
+.codeblock .token.atrule,
+.codeblock .token.rule,
+.codeblock .token.control-flow,
+.codeblock .token.selector {
+  color: var(--syntax-keyword);
+}
+.codeblock .token.string,
+.codeblock .token.char,
+.codeblock .token.attr-value,
+.codeblock .token.regex,
+.codeblock .token.template-string,
+.codeblock .token.url,
+.codeblock .token.inserted {
+  color: var(--syntax-string);
+}
+.codeblock .token.number,
+.codeblock .token.boolean,
+.codeblock .token.constant,
+.codeblock .token.symbol,
+.codeblock .token.entity {
+  color: var(--syntax-number);
+}
+.codeblock .token.function,
+.codeblock .token.function-name,
+.codeblock .token.method {
+  color: var(--syntax-function);
+}
+.codeblock .token.class-name,
+.codeblock .token.maybe-class-name,
+.codeblock .token.builtin,
+.codeblock .token.namespace,
+.codeblock .token.property {
+  color: var(--syntax-type);
+}
+.codeblock .token.tag,
+.codeblock .token.attr-name,
+.codeblock .token.variable,
+.codeblock .token.parameter,
+.codeblock .token.literal-property,
+.codeblock .token.deleted {
+  color: var(--syntax-variable);
+}
+.codeblock .token.operator {
+  background: none;
+  color: var(--syntax-operator);
+}
+.codeblock .token.important,
+.codeblock .token.bold {
+  font-weight: 600;
+}
+.codeblock .token.italic {
+  font-style: italic;
 }
 /* Loop animations are paused wholesale while the window is not visible: the
    Working orb's cells, the shimmer sweep, the streaming caret and the skeletons

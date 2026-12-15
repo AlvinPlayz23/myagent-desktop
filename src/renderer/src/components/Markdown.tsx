@@ -1,8 +1,10 @@
-import { memo, useState, isValidElement, ReactNode } from 'react'
+import { memo, useMemo, isValidElement, ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { Copy01, Check } from './ui/icons'
+import { Copy01, Check, Alert02 } from './ui/icons'
 import { FilePathPill, normalizeInlinePath } from './FilePathPill'
+import { languageLabel, tokenizeCode, type SyntaxNode } from '../highlight'
+import { useCopyFeedback } from '../clipboard'
 
 function extractText(node: ReactNode): string {
   if (typeof node === 'string') return node
@@ -11,33 +13,54 @@ function extractText(node: ReactNode): string {
   return ''
 }
 
+function renderTokens(nodes: SyntaxNode[]): ReactNode[] {
+  return nodes.map((node, i) =>
+    typeof node === 'string' ? (
+      node
+    ) : (
+      <span key={i} className={`token ${node.type}`}>
+        {renderTokens(node.children)}
+      </span>
+    )
+  )
+}
+
 function CodeBlock({ children }: { children?: ReactNode }): JSX.Element {
-  const [copied, setCopied] = useState(false)
+  const { state, copy } = useCopyFeedback()
   let lang = ''
   if (isValidElement(children)) {
     const cls = (children.props.className as string) || ''
     const m = cls.match(/language-(\S+)/)
     if (m) lang = m[1]
   }
-  const copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(extractText(children).replace(/\n$/, ''))
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1200)
-    } catch {
-      // Clipboard access can be denied by the operating system or browser shell.
-    }
-  }
+  const code = extractText(children).replace(/\n$/, '')
+  const tokens = useMemo(() => tokenizeCode(code, lang), [code, lang])
+  const label = state === 'copied' ? 'Copied' : state === 'failed' ? 'Failed' : 'Copy'
   return (
     <div className="codeblock">
       <div className="codeblock-bar">
-        <span className="codeblock-lang">{lang || 'code'}</span>
-        <button type="button" className="codeblock-copy" onClick={() => void copy()} title="Copy code">
-           {copied ? <Check size={13} strokeWidth={1.8} /> : <Copy01 size={13} strokeWidth={1.8} />}
+        <span className="codeblock-lang">{languageLabel(lang)}</span>
+        <button
+          type="button"
+          className="codeblock-copy"
+          data-state={state}
+          onClick={() => void copy(code)}
+          title={state === 'failed' ? 'Copy failed — try again' : 'Copy code'}
+        >
+          {state === 'copied' ? (
+            <Check size={13} strokeWidth={1.8} aria-hidden />
+          ) : state === 'failed' ? (
+            <Alert02 size={13} strokeWidth={1.8} aria-hidden />
+          ) : (
+            <Copy01 size={13} strokeWidth={1.8} aria-hidden />
+          )}
+          <span className="codeblock-copy-label" aria-live="polite">
+            {label}
+          </span>
         </button>
       </div>
       <pre>
-        <code>{extractText(children).replace(/\n$/, '')}</code>
+        <code>{tokens ? renderTokens(tokens) : code}</code>
       </pre>
     </div>
   )
