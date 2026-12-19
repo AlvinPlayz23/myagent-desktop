@@ -128,22 +128,28 @@ function ToolGroup({
     : `Worked for ${duration(endedAt - startedAt)} and made ${toolCount} tool ${toolCount === 1 ? 'call' : 'calls'}`
   return (
     <section className="mt-5">
-      <button
-        type="button"
-        className="group -mx-1.5 flex min-h-7 items-center gap-1.5 rounded-xl px-1.5 text-left text-ui-base text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-      >
-        <span className="min-w-0 truncate tabular-nums" title={`Worked for ${duration(endedAt - startedAt)}`}>{summary}</span>
-        {errors.length > 0 && <span className="shrink-0 text-destructive-foreground">, {errors.length} failed</span>}
-        <HugeiconsIcon
-          icon={ArrowRight01Icon}
-          size={14}
-          strokeWidth={1.75}
-          className={cn('ml-auto shrink-0 text-foreground-subtlest transition-[transform,color] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] group-hover:text-foreground', open && 'rotate-90')}
-          aria-hidden
-        />
-      </button>
+      {/* The negative margin lives on the wrapper: a button sizes to its
+          content, so the wrapper gets the bleed and the button fills it with
+          `w-full`. Without this the hover band shrank to a pill around the
+          label instead of spanning the transcript row. */}
+      <div className="-mx-1.5">
+        <button
+          type="button"
+          className="group flex min-h-7 w-full items-center gap-1.5 rounded-xl px-1.5 text-left text-ui-base text-foreground-subtle outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+        >
+          <span className="min-w-0 truncate tabular-nums" title={`Worked for ${duration(endedAt - startedAt)}`}>{summary}</span>
+          {errors.length > 0 && <span className="shrink-0 text-destructive-foreground">, {errors.length} failed</span>}
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={14}
+            strokeWidth={1.75}
+            className={cn('ml-auto shrink-0 text-foreground-subtlest transition-[transform,color] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] group-hover:text-foreground', open && 'rotate-90')}
+            aria-hidden
+          />
+        </button>
+      </div>
       <AnimatePresence initial={false}>
         {open && (
           <motion.div

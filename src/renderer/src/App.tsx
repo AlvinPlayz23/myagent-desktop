@@ -1260,9 +1260,8 @@ export default function App(): JSX.Element {
                 onCommand={handleCommand}
                 contextSessionId={chat.sessionId}
                 contextRevision={chat.items.length + chat.lastTokens}
-                subagentRunning={preferences.subagentsChip && runningSubagents > 0}
-                subagentsOpen={subagentsOpen}
-                onToggleSubagents={toggleSubagents}
+                subagentTasks={preferences.subagentsChip ? subagentTasks : NO_SUBAGENTS}
+                onOpenSubagent={openSubagent}
                 cwd={chat.cwd}
                 compact={chat.items.length > 0 || chat.streaming != null || chat.running || chat.awaitingStart}
               />

@@ -71,7 +71,7 @@ function Home(props: Props): JSX.Element {
   // lets the full column scroll once it does not.
   return (
     <div className="flex min-h-0 flex-1 overflow-y-auto px-6">
-      <div className="m-auto flex w-full max-w-2xl flex-col items-center gap-3 pb-16">
+      <div className="m-auto flex w-full max-w-3xl flex-col items-center gap-3 pb-16">
         {fatal ? (
           <div className="flex w-full max-w-xl flex-col items-center gap-4">
             <pre className="max-h-48 w-full overflow-auto rounded-lg border border-destructive/30 bg-destructive/8 p-4 font-mono text-ui-sm leading-relaxed text-destructive-foreground">
@@ -228,7 +228,7 @@ function Home(props: Props): JSX.Element {
 
 
             {recents.length > 0 && onOpenSession && (
-              <section aria-label="Recent sessions" className="w-full max-w-xl self-center">
+              <section aria-label="Recent sessions" className="w-full self-center">
                 <button
                   type="button"
                   onClick={() => setRecentsOpen((value) => !value)}

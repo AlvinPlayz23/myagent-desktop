@@ -1,0 +1,93 @@
+/*
+ * Text swap: the old text lifts out while the new one rises in from below.
+ * Both sit in one grid cell, so nothing reflows mid-swap, and the wrapper
+ * eases its width to the new text.
+ */
+.swap {
+  --sw-shift: 4px;
+  display: inline-grid;
+  vertical-align: bottom;
+  justify-items: start;
+  white-space: nowrap;
+  transition: width var(--duration-slow) var(--ease-smooth-out);
+}
+
+/* While the width eases, the outgoing text may be wider than the box: anchor it to the fixed edge. */
+.swap[data-align="end"] {
+  justify-items: end;
+  justify-content: end;
+}
+
+.swap[data-align="center"] {
+  justify-items: center;
+  justify-content: center;
+}
+
+.item {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  animation: sw-in var(--duration-slow) var(--ease-smooth-out) var(--duration-micro) both;
+}
+
+/* The first value is just there; only changes animate. */
+.item[data-first] {
+  animation: none;
+}
+
+.item[data-dir="down"] {
+  animation-name: sw-in-down;
+}
+
+.item[data-out] {
+  animation: sw-out var(--duration-medium) var(--ease-smooth-out) both;
+  pointer-events: none;
+}
+
+.item[data-out][data-dir="down"] {
+  animation-name: sw-out-down;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes sw-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sw-shift));
+  }
+}
+
+@keyframes sw-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--sw-shift) * -1));
+  }
+}
+
+@keyframes sw-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--sw-shift) * -1));
+  }
+}
+
+@keyframes sw-out-down {
+  to {
+    opacity: 0;
+    transform: translateY(var(--sw-shift));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap {
+    transition: none;
+  }
+  .item,
+  .item[data-out] {
+    animation: none;
+  }
+  .item[data-out] {
+    visibility: hidden;
+  }
+}

@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Add01Icon, ArrowDown01Icon, ArrowUp02Icon, Attachment01Icon, AudioWave01Icon, Cancel01Icon, Mic01Icon, Shield01Icon, StopIcon as StopIconGlyph } from '@hugeicons/core-free-icons'
-import { AddToList, Cancel01, Folder01, GitBranch01, Message01, Robot01, Tick01 } from './ui/icons'
+import { AddToList, Cancel01, Folder01, GitBranch01, Message01, Tick01 } from './ui/icons'
+import SubagentRunsCard from './SubagentRunsCard'
+import type { SubagentTask } from '../subagents'
 import ProjectMenu, { type ProjectEntry } from './ProjectMenu'
 import ContextViewer from './ContextViewer'
 import FileMentionPopup from './FileMentionPopup'
@@ -546,9 +548,10 @@ interface Props {
   onCommand?(name: CommandName, argument: string): void
   contextSessionId?: string
   contextRevision?: number
-  subagentRunning?: boolean
-  subagentsOpen?: boolean
-  onToggleSubagents?(): void
+  /** Background subagent tasks; the running ones show above the input. */
+  subagentTasks?: SubagentTask[]
+  /** Opens a subagent task in the dock's detail view. */
+  onOpenSubagent?(task: SubagentTask): void
   /** Compact pill mode: single-row bar shown once a session has started. */
   compact?: boolean
   /** Model picker presentation: compact dropdown or gallery with provider rail. */
@@ -643,9 +646,8 @@ function Composer({
   onCommand,
   contextSessionId,
   contextRevision = 0,
-  subagentRunning = false,
-  subagentsOpen = false,
-  onToggleSubagents,
+  subagentTasks,
+  onOpenSubagent,
   compact = false,
   modelSelectorVariant = 'compact',
   effortSelectorVariant = 'slider',
@@ -1481,24 +1483,8 @@ function Composer({
         </div>
       </div>
 
-      {cmdCount === 0 && subagentRunning && onToggleSubagents && (
-        <div className="relative z-0 h-6 w-full overflow-hidden">
-          <div
-            style={{ position: 'absolute', bottom: -8, left: 20, width: 36, height: 32 }}
-            className="rounded-t-lg border border-b-0 border-border bg-muted"
-          >
-            <button
-              type="button"
-              onClick={onToggleSubagents}
-              aria-label="Open subagents"
-              aria-expanded={subagentsOpen}
-              title="Subagents"
-              className="grid size-full place-items-center rounded-t-lg text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Robot01 size={14} strokeWidth={1.6} />
-            </button>
-          </div>
-        </div>
+      {cmdCount === 0 && subagentTasks && onOpenSubagent && (
+        <SubagentRunsCard tasks={subagentTasks} onOpen={onOpenSubagent} />
       )}
 
       {/* Main Input: expanded card, or compact pill once a session has started.
@@ -1525,7 +1511,7 @@ function Composer({
                 area.current?.focus()
               }
             }}
-            className="relative overflow-visible rounded-xl border border-border bg-composer transition-[border-color,box-shadow] focus-within:border-ring/40 focus-within:ring-1 focus-within:ring-ring/20 hover:border-input-border-hover"
+            className="relative overflow-visible rounded-xl border border-border bg-composer shadow-[var(--shadow-card)] transition-[border-color,box-shadow] focus-within:border-input-border-focused focus-within:ring-2 focus-within:ring-ring/15 hover:border-input-border-hover"
           >
             <div className="relative px-4 pb-1.5 pt-3">
               {!text && (
@@ -1677,7 +1663,7 @@ function Composer({
             }
           }}
           className={cn(
-            'flex min-h-12 items-center gap-1 overflow-visible rounded-xl border border-border bg-composer py-1.5 pl-1.5 pr-1.5 transition-[border-color,height] duration-[var(--resize-dur)] ease-[var(--resize-ease)] hover:border-input-border-hover',
+            'flex min-h-12 items-center gap-1 overflow-visible rounded-xl border border-border bg-composer py-1.5 pl-1.5 pr-1.5 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,height] duration-[var(--resize-dur)] ease-[var(--resize-ease)] hover:border-input-border-hover focus-within:border-input-border-focused focus-within:ring-2 focus-within:ring-ring/15',
             // One row stays compact; a wrapped draft puts the controls beneath
             // the input without changing the card's silhouette.
             pillTall ? 'flex-wrap' : 'flex-nowrap'
@@ -1827,7 +1813,7 @@ function Composer({
               area.current?.focus()
             }
           }}
-          className="relative overflow-visible rounded-xl border border-border bg-composer transition-[border-color,box-shadow] focus-within:border-ring/40 focus-within:ring-1 focus-within:ring-ring/20 hover:border-input-border-hover"
+          className="relative overflow-visible rounded-xl border border-border bg-composer shadow-[var(--shadow-card)] transition-[border-color,box-shadow] focus-within:border-input-border-focused focus-within:ring-2 focus-within:ring-ring/15 hover:border-input-border-hover"
         >
           <div className="relative px-3.5 pb-[46px] pt-3.5">
             {!text && (
@@ -1878,6 +1864,7 @@ function Composer({
                 disabled={submitting || attachments.length >= MAX_ATTACHMENTS}
                 className="chip size-8 justify-center px-0 flex items-center"
                 title="Attach images"
+                aria-label="Attach images"
               >
                 <PlusIcon />
               </button>
