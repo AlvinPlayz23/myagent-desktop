@@ -113,7 +113,7 @@ export default function FolderPicker({ startPath, onClose, onSelect }: Props): J
         aria-modal="true"
         aria-labelledby="folder-picker-title"
         tabIndex={-1}
-        className="flex h-[420px] max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-popover-border bg-popover text-popover-foreground shadow-lg focus:outline-none"
+        className="glass-dialog flex h-[420px] max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-popover-border bg-popover text-popover-foreground shadow-lg focus:outline-none"
         onMouseDown={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
           // Enter commits the folder already open, which is what the footer's

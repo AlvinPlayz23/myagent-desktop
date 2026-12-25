@@ -3,6 +3,7 @@ export type ThemePreference = 'system' | 'dark' | 'light'
 /** Named palettes. Each ships a light and a dark variant (see styles.css). */
 export type ThemeId =
   | 'default'
+  | 'perplexity'
   | 'nord'
   | 'catppuccin'
   | 'gruvbox'
@@ -37,6 +38,7 @@ export interface ThemeMeta {
 
 export const THEMES: readonly ThemeMeta[] = [
   { id: 'default', name: 'Neutral', detail: 'Quiet greys with a blue accent', light: ['#f7f7f7', '#383838', '#2563eb'], dark: ['#202020', '#d6d6d6', '#6aa3ff'] },
+  { id: 'perplexity', name: 'Perplexity', detail: 'Deep charcoal glass with a teal accent', light: ['#f7f7f8', '#19191c', '#0e8f8f'], dark: ['#141416', '#f2f2f3', '#3ec4c4'] },
   { id: 'nord', name: 'Nord', detail: 'Cool, muted arctic blues', light: ['#eceff4', '#2e3440', '#4c6f9b'], dark: ['#2e3440', '#d8dee9', '#88c0d0'] },
   { id: 'catppuccin', name: 'Catppuccin', detail: 'Soft pastel — Latte and Mocha', light: ['#eff1f5', '#4c4f69', '#8839ef'], dark: ['#1e1e2e', '#cdd6f4', '#cba6f7'] },
   { id: 'gruvbox', name: 'Gruvbox', detail: 'Warm retro earth tones', light: ['#fbf1c7', '#3c3836', '#076678'], dark: ['#282828', '#ebdbb2', '#8ec07c'] },
@@ -61,7 +63,7 @@ export const THEMES: readonly ThemeMeta[] = [
   { id: 'osaka-jade', name: 'Osaka Jade', detail: 'Jade greens over warm parchment', light: ['#f6f5dd', '#111c18', '#1faa90'], dark: ['#111c18', '#c1c497', '#2dd5b7'] }
 ]
 export type MessageSize = 'compact' | 'default' | 'large'
-/** How a human message is presented in the transcript. */
+/** How a human message is presented in the transcript. Right-aligned is the default. */
 export type UserMessageVariant = 'centered' | 'legacy'
 
 /**
@@ -162,8 +164,12 @@ export interface Preferences {
   /** Named palette; light/dark is chosen separately by `theme`. */
   themeId: ThemeId
   messageSize: MessageSize
-  /** Centered transcript block (default) or the original right-aligned bubble. */
+  /** Text size in px for the assistant's final response. */
+  assistantFontSize: number
+  /** Centered transcript block or the right-aligned glass bubble (default). */
   userMessageVariant: UserMessageVariant
+  /** Frosted translucent surfaces, backdrop blur, and soft glass highlights. */
+  glassEffect: boolean
   reducedMotion: boolean
   autoScroll: boolean
   sendOnEnter: boolean
@@ -222,16 +228,21 @@ export interface Preferences {
 }
 
 const KEY = 'myagent.desktop.preferences'
+const PREFERENCES_VERSION = 2
 const DEFAULT_APP_NAME = 'myagent'
 const APP_NAME_MAX = 32
 const FONT_SIZE_MIN = 12
 const FONT_SIZE_MAX = 18
+const ASSISTANT_FONT_SIZE_MIN = 12
+const ASSISTANT_FONT_SIZE_MAX = 18
 
 export const defaults: Preferences = {
   theme: 'system',
   themeId: 'default',
   messageSize: 'default',
-  userMessageVariant: 'centered',
+  assistantFontSize: 14,
+  userMessageVariant: 'legacy',
+  glassEffect: true,
   reducedMotion: false,
   autoScroll: true,
   sendOnEnter: true,
@@ -268,6 +279,13 @@ export function normalizeFontSize(value: number | undefined | null): number {
     : defaults.interfaceFontSize
 }
 
+/** Clamp the assistant response size; invalid input falls back to the default. */
+export function normalizeAssistantFontSize(value: number | undefined | null): number {
+  return Number.isFinite(value)
+    ? Math.min(ASSISTANT_FONT_SIZE_MAX, Math.max(ASSISTANT_FONT_SIZE_MIN, Math.round((value as number) * 2) / 2))
+    : defaults.assistantFontSize
+}
+
 /** Unknown or legacy font ids fall back to Inter. */
 export function normalizeInterfaceFont(value: string | undefined | null): InterfaceFont {
   return INTERFACE_FONTS.some((font) => font.id === value) ? (value as InterfaceFont) : defaults.interfaceFont
@@ -285,12 +303,22 @@ function isOrbVariant(value: unknown): value is OrbVariant {
 
 export function loadPreferences(): Preferences {
   try {
-    const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Preferences>
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Preferences> & {
+      preferencesVersion?: number
+    }
+    // Before version 2 the centered block was the shipped default, so stored
+    // localStorage captured `centered` even for people who never picked it.
+    // Migrate that legacy record once; a later explicit choice is preserved
+    // because saves now carry the current version.
+    const rightSideDefault = stored.preferencesVersion === PREFERENCES_VERSION
     return {
       ...defaults,
       ...stored,
       themeId: THEMES.some((t) => t.id === stored.themeId) ? (stored.themeId as ThemeId) : 'default',
-      userMessageVariant: stored.userMessageVariant === 'legacy' ? 'legacy' : 'centered',
+      assistantFontSize: normalizeAssistantFontSize(stored.assistantFontSize),
+      userMessageVariant:
+        rightSideDefault && stored.userMessageVariant === 'centered' ? 'centered' : 'legacy',
+      glassEffect: stored.glassEffect !== false,
       toolActivityDisplay: stored.toolActivityDisplay === 'expanded' || stored.toolActivityDisplay === 'hidden' ? stored.toolActivityDisplay : 'compact',
       modelSelectorVariant: stored.modelSelectorVariant === 'gallery' ? 'gallery' : 'compact',
       composerVariant: stored.composerVariant === 'footer' ? 'footer' : 'classic',
@@ -327,7 +355,12 @@ export function loadPreferences(): Preferences {
 export function savePreferences(preferences: Preferences): void {
   localStorage.setItem(
     KEY,
-    JSON.stringify({ ...preferences, appName: normalizeAppName(preferences.appName) })
+    JSON.stringify({
+      ...preferences,
+      assistantFontSize: normalizeAssistantFontSize(preferences.assistantFontSize),
+      appName: normalizeAppName(preferences.appName),
+      preferencesVersion: PREFERENCES_VERSION
+    })
   )
 }
 
@@ -372,6 +405,11 @@ function syncCaptionColors(): void {
   void window.myagent.setCaptionColors(color, symbolColor).catch(() => {})
 }
 
+/** Toggle the glass skin at the root so CSS can swap in flat opaque surfaces. */
+export function applyGlassEffect(enabled: boolean): void {
+  document.documentElement.dataset.glass = enabled ? 'on' : 'off'
+}
+
 export function applyTheme(theme: ThemePreference, themeId: ThemeId = 'default'): void {
   const root = document.documentElement
   const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -397,6 +435,14 @@ export function applyTheme(theme: ThemePreference, themeId: ThemeId = 'default')
  */
 export function applyFontSize(size: number): void {
   document.documentElement.style.setProperty('--ui-font-size', `${normalizeFontSize(size)}px`)
+}
+
+/** Apply the assistant response size; only --assistant-font-size moves. */
+export function applyAssistantFontSize(size: number): void {
+  document.documentElement.style.setProperty(
+    '--assistant-font-size',
+    `${normalizeAssistantFontSize(size)}px`
+  )
 }
 
 /**

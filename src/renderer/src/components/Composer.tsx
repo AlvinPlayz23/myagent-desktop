@@ -2,8 +2,8 @@ import { memo, useCallback, useEffect, useRef, useState, KeyboardEvent, Clipboar
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Add01Icon, ArrowDown01Icon, ArrowUp02Icon, Attachment01Icon, AudioWave01Icon, Cancel01Icon, Mic01Icon, Shield01Icon, StopIcon as StopIconGlyph } from '@hugeicons/core-free-icons'
-import { AddToList, Cancel01, Folder01, GitBranch01, Message01, Tick01 } from './ui/icons'
+import { Add01Icon, ArrowDown01Icon, ArrowUp02Icon, Attachment01Icon, AudioWave01Icon, Cancel01Icon, DragDropVerticalIcon, FilterHorizontalIcon, Mic01Icon, Shield01Icon, StopIcon as StopIconGlyph } from '@hugeicons/core-free-icons'
+import { AddToList, Cancel01, Delete02, Edit01, Folder01, GitBranch01, Message01, Tick01 } from './ui/icons'
 import SubagentRunsCard from './SubagentRunsCard'
 import type { SubagentTask } from '../subagents'
 import ProjectMenu, { type ProjectEntry } from './ProjectMenu'
@@ -66,13 +66,11 @@ function CloseIcon(): JSX.Element {
  */
 function actionButtonClass(filled: boolean): string {
   return cn(
-    'flex size-8 shrink-0 items-center justify-center rounded-lg outline-none',
-    'transition-[background-color,color,opacity,scale] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]',
-    'focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96]',
+    'composer-action flex size-8 shrink-0 items-center justify-center rounded-full outline-none',
+    'transition-[background-color,color,opacity,scale,box-shadow] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]',
+    'focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.95]',
     'disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]',
-    filled
-      ? 'bg-primary text-primary-foreground hover:opacity-90'
-      : 'text-foreground-subtle hover:bg-hover hover:text-foreground'
+    filled && 'composer-action-ready'
   )
 }
 
@@ -501,9 +499,9 @@ function AttachmentGalleryModal({
           position: 'fixed',
           top: geometry.top, left: geometry.left, width: geometry.width, height: geometry.height,
           borderRadius: geometry.radius, transition: flipTransition, overflow: 'hidden',
-          boxShadow: isOpen ? '0 24px 60px -12px rgb(0 0 0 / 0.35)' : '0 0px 0px 0px rgb(0 0 0 / 0)'
+          boxShadow: isOpen ? '0 24px 60px -12px color-mix(in srgb, var(--glass-shadow-tint) 42%, transparent)' : '0 0px 0px 0px transparent'
         }}
-        className="bg-muted"
+        className="attachment-lightbox-frame bg-muted"
         onTransitionEnd={() => { if (phase === 'closing') onClose(); }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -529,6 +527,12 @@ function AttachmentGalleryModal({
 // Main Props & Component
 // ----------------------------------------------------------------------
 
+export interface QueuedFollowUpItem {
+  id: string
+  label: string
+  content: ContentBlock[]
+}
+
 interface Props {
   running: boolean
   onSend(content: ContentBlock[], queue: boolean): Promise<void>
@@ -542,7 +546,11 @@ interface Props {
   effort?: ReasoningEffort
   onSetEffort?(effort: ReasoningEffort): void
   sendOnEnter?: boolean
-  queuedFollowUps?: string[]
+  queuedFollowUps?: QueuedFollowUpItem[]
+  /** Send one queued follow-up right away instead of waiting for the run to end. */
+  onSendQueued?(id: string): void
+  /** Drop one queued follow-up (also used after editing it back into the draft). */
+  onRemoveQueued?(id: string): void
   notice?: string | null
   onDismissNotice?(): void
   onCommand?(name: CommandName, argument: string): void
@@ -579,7 +587,7 @@ const CARD_MAX_HEIGHT = 220
 /** Line box of the compact draft (`leading-[24px]`, `p-0`). The draft is
  *  "wrapped" the moment it measures taller than one line; that is what docks
  *  the controls onto their own row and swaps the pill radius for the card one. */
-const COMPACT_LINE_HEIGHT = 24
+const COMPACT_LINE_HEIGHT = 22
 const NEWLINE = String.fromCharCode(10)
 
 /** Draft text, with every inline mention chip serialized back to `@path`. */
@@ -641,6 +649,8 @@ function Composer({
   onSetEffort,
   sendOnEnter = true,
   queuedFollowUps = [],
+  onSendQueued,
+  onRemoveQueued,
   notice = null,
   onDismissNotice,
   onCommand,
@@ -660,6 +670,7 @@ function Composer({
 }: Props): JSX.Element {
   const [text, setText] = useState('')
   const [docked, setDocked] = useState(false)
+  const [queueOpen, setQueueOpen] = useState(false)
   const [commandIndex, setCommandIndex] = useState(0)
   // `@file` mentions: the token under the caret drives the picker, and a picked
   // file becomes an inline chip in the draft (see `insertMention`).
@@ -702,6 +713,12 @@ function Composer({
       composerFocus.current = null
     }
   }, [])
+
+  // An emptied queue has nothing left to open: drop back to the closed pill
+  // so the next queued message also starts collapsed.
+  useEffect(() => {
+    if (queuedFollowUps.length === 0) setQueueOpen(false)
+  }, [queuedFollowUps.length])
 
   const commandSuggestions = commandMatches(text)
   const mentionQuery = mention?.query ?? null
@@ -1182,6 +1199,34 @@ function Composer({
     setAttachmentError(null)
   }
 
+  /** Move a queued follow-up back into the composer (edit menu action). */
+  const editQueued = (item: QueuedFollowUpItem): void => {
+    const textParts = item.content
+      .filter((block) => block.type === 'text' && block.text)
+      .map((block) => block.text ?? '')
+      .join('\n\n')
+    const el = area.current
+    const existing = el ? draftText(el) : ''
+    writeDraft(existing && textParts ? `${existing}\n${textParts}` : existing || textParts)
+    const images = item.content.filter((block) => block.type === 'image' && block.data && block.mimeType)
+    if (images.length > 0) {
+      const restored: Attachment[] = images.map((block, index) => ({
+        id: `queued-${item.id}-${index}`,
+        url: `data:${block.mimeType};base64,${block.data}`,
+        name: `queued image ${index + 1}`,
+        data: block.data ?? '',
+        mimeType: block.mimeType ?? 'image/png',
+        size: Math.floor(((block.data ?? '').length * 3) / 4)
+      }))
+      const next = [...attachmentsRef.current, ...restored].slice(0, MAX_ATTACHMENTS)
+      attachmentsRef.current = next
+      setAttachments(next)
+      setAttachmentError(null)
+    }
+    onRemoveQueued?.(item.id)
+    area.current?.focus()
+  }
+
   const addFiles = (files: File[]): void => {
     if (files.length === 0 || submittingRef.current) return
     attachmentReads.current += 1
@@ -1266,6 +1311,9 @@ function Composer({
   // behind the composer, and each section carries its own bottom breathing room.
   const ATTACH_ROW = 64
   const NOTICE_ROW = 40
+  const QUEUE_HEADER = 32
+  const QUEUE_ITEM = 36
+  const QUEUE_MAX_VISIBLE = 4
   // The `@` list is a tab of this same tray, so it is a fixed height like the
   // command list � up to six rows and the tray's bottom breathing.
   const mentionVisible =
@@ -1274,20 +1322,28 @@ function Composer({
   const reviewRows = reviewComments.length > 0 ? Math.min(36 + reviewComments.length * 30, 156) : 0
   const cmdRows = cmdCount > 0 ? cmdCount * 30 + (cmdCount - 1) * 2 + 12 + (hasAttachments || mentionRows > 0 || reviewRows > 0 ? 1 : 0) : 0
   const noticeRows = notice ? NOTICE_ROW : 0
-  const trayHeight = noticeRows + reviewRows + mentionRows + (hasAttachments ? ATTACH_ROW : 0) + cmdRows
+  const queueCount = queuedFollowUps.length
+  const queueExpanded = queueCount > 0 && queueOpen
+  const queueVisible = Math.min(queueCount, QUEUE_MAX_VISIBLE)
+  const queueRows = queueExpanded ? 6 + QUEUE_HEADER + queueVisible * QUEUE_ITEM + 4 : 0
+  const trayHeight = queueRows + noticeRows + reviewRows + mentionRows + (hasAttachments ? ATTACH_ROW : 0) + cmdRows
 
-  const showArrow = canSubmit && !isRecording && !running
-  const showStop = running || isRecording
+  // While a run is busy, a typed message steers the agent. The primary button
+  // shows the send arrow in that case; stopping moves to its own button so the
+  // user never loses the abort action while steering.
+  const showArrow = canSubmit && !isRecording
+  const showStop = isRecording || (running && !canSubmit)
+  const showSteer = running && canSubmit && !isRecording
   const showMic = !canSubmit && !isRecording && !running
 
   const onActionButtonClick = (e: React.MouseEvent): void => {
     e.preventDefault()
     if (isRecording) {
       stopRecording()
-    } else if (running) {
-      onStop()
     } else if (canSubmit) {
       void submit(false)
+    } else if (running) {
+      onStop()
     } else {
       startRecording()
     }
@@ -1299,16 +1355,23 @@ function Composer({
     e.preventDefault()
     if (isRecording) {
       stopRecording()
-    } else if (running) {
-      onStop()
     } else if (canSubmit) {
       void submit(false)
+    } else if (running) {
+      onStop()
     }
   }
   const primaryLive = canSubmit || running || isRecording
+  const actionLabel = showArrow
+    ? running
+      ? 'Steer the agent'
+      : 'Send prompt'
+    : showStop
+      ? 'Stop recording or generation'
+      : 'Use voice input'
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col">
+    <div className="composer-root mx-auto flex w-full min-w-0 max-w-[780px] flex-col">
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple onChange={onFilesChosen} disabled={submitting} className="hidden" tabIndex={-1} aria-hidden />
 
       <AnimatePresence initial={false}>
@@ -1331,6 +1394,23 @@ function Composer({
       {/* One tray for the status notice, `@` file list, attachment thumbnails
           and the `/` command list. Stacking them in one surface keeps a notice
           and command menu visually connected instead of floating as separate tabs. */}
+      {queueCount > 0 && !queueOpen && (
+        <div className="mb-2 flex justify-center">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setQueueOpen(true)}
+            aria-expanded="false"
+            aria-label={`${queueCount} follow-up${queueCount === 1 ? '' : 's'} queued. Show queue`}
+            className="composer-queue-pill inline-flex h-9 items-center gap-2 rounded-full border border-[var(--glass-border-strong)] bg-[var(--glass-fill)] px-4 text-ui-sm text-foreground shadow-[var(--glass-shadow)] outline-none backdrop-blur-xl transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
+          >
+            <HugeiconsIcon icon={FilterHorizontalIcon} size={15} strokeWidth={1.8} className="shrink-0 text-muted-foreground" aria-hidden />
+            <span className="font-semibold">Queued</span>
+            <span className="font-normal text-muted-foreground">{queueCount}</span>
+            <span className="rotate-180 text-muted-foreground"><ChevronDownIcon /></span>
+          </button>
+        </div>
+      )}
       <div
         aria-hidden={trayHeight === 0}
         style={{ height: trayHeight, transition: `height ${noticeRows > 0 ? 'var(--toast-open)' : 'var(--duration-fast)'} ${noticeRows > 0 ? 'var(--toast-ease)' : 'var(--ease-smooth-out)'}` }}
@@ -1348,12 +1428,73 @@ function Composer({
             opacity: trayHeight > 0 ? 1 : 0,
             transition: `transform ${noticeRows > 0 ? 'var(--toast-open)' : 'var(--duration-fast)'} ${noticeRows > 0 ? 'var(--toast-ease)' : 'var(--ease-smooth-out)'}, opacity var(--duration-quick) var(--ease-smooth-out)`
           }}
-          className="flex flex-col overflow-hidden rounded-t-lg border border-b-0 border-border bg-muted"
+          className="composer-tray flex flex-col overflow-hidden rounded-t-2xl border border-b-0 border-[var(--glass-border)]"
         >
+          {queueRows > 0 && (
+            <div
+              style={{ height: queueRows }}
+              className={cn('flex shrink-0 flex-col overflow-hidden px-2 pt-1.5', trayHeight > queueRows && 'border-b border-border/60')}
+              role="region"
+              aria-label="Queued follow-ups"
+            >
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setQueueOpen(false)}
+                aria-expanded="true"
+                aria-label={`Queued ${queueCount}. Hide queue`}
+                className="flex h-8 w-full shrink-0 items-center gap-2 rounded-lg px-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <HugeiconsIcon icon={FilterHorizontalIcon} size={14} strokeWidth={1.8} className="shrink-0 text-muted-foreground" aria-hidden />
+                <span className="min-w-0 flex-1 truncate text-ui-sm font-semibold text-foreground">
+                  Queued <span className="font-normal text-muted-foreground">{queueCount}</span>
+                </span>
+                <ChevronDownIcon />
+              </button>
+              <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-1">
+                {queuedFollowUps.map((item, index) => (
+                  <div key={item.id} className="flex h-9 items-center gap-1 rounded-lg pl-1.5 pr-1">
+                    <HugeiconsIcon icon={DragDropVerticalIcon} size={14} strokeWidth={1.6} className="shrink-0 text-foreground-subtlest/50" aria-hidden />
+                    <span className="w-4 shrink-0 text-center text-ui-xs tabular-nums text-foreground-subtlest">{index + 1}</span>
+                    <span className="min-w-0 flex-1 truncate px-1 text-ui-sm text-foreground" title={item.label}>{item.label}</span>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => editQueued(item)}
+                      className="grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      title="Edit queued message"
+                      aria-label={`Edit queued message ${index + 1}`}
+                    >
+                      <Edit01 size={13} strokeWidth={1.7} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => onRemoveQueued?.(item.id)}
+                      className="grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle outline-none transition-colors hover:bg-hover hover:text-destructive-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      title="Remove queued message"
+                      aria-label={`Remove queued message ${index + 1}`}
+                    >
+                      <Delete02 size={13} strokeWidth={1.7} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => onSendQueued?.(item.id)}
+                      className="h-7 shrink-0 rounded-lg bg-hover px-2.5 text-ui-xs font-medium text-foreground outline-none transition-colors hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
+                      title="Send this follow-up now"
+                    >
+                      Send now
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {noticeRows > 0 && (
             <div
               style={{ height: NOTICE_ROW }}
-              className={cn('flex shrink-0 items-center gap-2 overflow-hidden px-3', trayHeight > noticeRows && 'border-b border-border/60')}
+              className={cn('flex shrink-0 items-center gap-2 overflow-hidden px-3', trayHeight > queueRows + noticeRows && 'border-b border-border/60')}
             >
               {retrying ? (
                 <span className="size-3 shrink-0 animate-spin rounded-full border-[1.5px] border-warning border-t-transparent" aria-hidden />
@@ -1458,7 +1599,7 @@ function Composer({
             <div
               style={{ height: cmdRows }}
               className={cn(
-                'flex shrink-0 flex-col gap-0.5 px-1.5 pt-1.5',
+                'flex shrink-0 flex-col gap-0.5 px-1.5 pb-1.5 pt-1.5',
                 (hasAttachments || mentionRows > 0 || noticeRows > 0 || reviewRows > 0) && 'border-t border-border/60'
               )}
             >
@@ -1467,15 +1608,18 @@ function Composer({
                   key={command.name}
                   type="button"
                   className={cn(
-                    'flex h-[30px] w-full items-center rounded-lg px-2.5 text-left text-ui-caption transition-colors',
-                    index === commandIndex ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-hover hover:text-foreground'
+                    'flex h-9 w-full items-center gap-3 rounded-[10px] px-2.5 text-left text-ui-caption transition-colors',
+                    index === commandIndex ? 'bg-selected text-foreground' : 'text-foreground-subtle hover:bg-hover hover:text-foreground'
                   )}
                   title={command.description}
                   onMouseDown={(e) => e.preventDefault()}
                   onMouseEnter={() => setCommandIndex(index)}
                   onClick={() => executeCommand(command.slash)}
                 >
-                  <span className="min-w-0 truncate">{command.title}</span>
+                  <span className="min-w-0 shrink-0 font-medium">{command.title}</span>
+                  <span className="ml-auto hidden min-w-0 flex-1 truncate text-right text-ui-sm text-foreground-subtlest sm:block">
+                    {command.description}
+                  </span>
                 </button>
               ))}
             </div>
@@ -1502,7 +1646,7 @@ function Composer({
           running && !compact && composerVariant === 'classic' ? 'bg-input' : 'bg-transparent'
         )}
       >
-        {composerVariant === 'footer' ? (
+        {composerVariant === 'footer' && !compact ? (
         <div className="flex flex-col">
           <div
             onMouseDown={(e) => {
@@ -1511,11 +1655,11 @@ function Composer({
                 area.current?.focus()
               }
             }}
-            className="relative overflow-visible rounded-xl border border-border bg-composer shadow-[var(--shadow-card)] transition-[border-color,box-shadow] focus-within:border-input-border-focused focus-within:ring-2 focus-within:ring-ring/15 hover:border-input-border-hover"
+            className="composer-card relative overflow-visible rounded-[20px] border border-[var(--glass-border)]"
           >
             <div className="relative px-4 pb-1.5 pt-3">
               {!text && (
-                <span aria-hidden className="pointer-events-none absolute inset-x-4 top-3 truncate text-ui-base font-medium leading-relaxed text-foreground-subtlest select-none">
+                <span aria-hidden className="composer-placeholder pointer-events-none absolute inset-x-4 top-3 truncate text-ui-base font-medium leading-relaxed select-none">
                   {footerPlaceholder}
                 </span>
               )}
@@ -1568,6 +1712,19 @@ function Composer({
                   ))}
                 </div>
 
+                {showSteer && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => { e.preventDefault(); e.stopPropagation() }}
+                    onClick={onStop}
+                    className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
+                    title="Stop the active run"
+                    aria-label="Stop the active run"
+                  >
+                    <StopIcon />
+                  </button>
+                )}
+
                 {running && (
                   <button
                     type="button"
@@ -1600,7 +1757,7 @@ function Composer({
                   onMouseDown={(e) => { e.preventDefault(); e.stopPropagation() }}
                   onClick={onPrimaryClick}
                   disabled={submitting || !primaryLive}
-                  aria-label={showStop ? 'Stop recording or generation' : 'Send prompt'}
+                  aria-label={actionLabel}
                   className={cn(
                     'flex size-7 shrink-0 items-center justify-center rounded-full outline-none transition-colors duration-[var(--duration-quick)] focus-visible:ring-2 focus-visible:ring-ring',
                     primaryLive
@@ -1663,10 +1820,10 @@ function Composer({
             }
           }}
           className={cn(
-            'flex min-h-12 items-center gap-1 overflow-visible rounded-xl border border-border bg-composer py-1.5 pl-1.5 pr-1.5 shadow-[var(--shadow-card)] transition-[border-color,box-shadow,height] duration-[var(--resize-dur)] ease-[var(--resize-ease)] hover:border-input-border-hover focus-within:border-input-border-focused focus-within:ring-2 focus-within:ring-ring/15',
+            'composer-pill flex min-h-[46px] items-center gap-1 overflow-visible border border-[var(--glass-border-strong)] py-1 pl-1.5 pr-1.5',
             // One row stays compact; a wrapped draft puts the controls beneath
             // the input without changing the card's silhouette.
-            pillTall ? 'flex-wrap' : 'flex-nowrap'
+            pillTall ? 'flex-wrap rounded-[22px]' : 'flex-nowrap rounded-full'
           )}
         >
           {/* Attach */}
@@ -1675,7 +1832,7 @@ function Composer({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => fileInput.current?.click()}
             disabled={submitting || attachments.length >= MAX_ATTACHMENTS}
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
+            className="composer-attach grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
             title="Attach images"
             aria-label="Attach images"
           >
@@ -1686,13 +1843,13 @@ function Composer({
               (`order-first w-full`), which is what pushes every control below
               it — the same reflow the reference does. Inline it just takes the
               leftover space between attach and the right-hand tools. */}
-          <div className={cn('relative', pillTall ? 'order-first w-full pl-4 pr-2' : 'min-w-0 flex-1')}>
+          <div className={cn('relative', pillTall ? 'order-first w-full pl-3.5 pr-2' : 'min-w-0 flex-1')}>
             {!text && (
               <span
                 aria-hidden
                 className={cn(
-                  'pointer-events-none absolute top-0 right-0 truncate text-ui-base font-normal leading-[24px] text-muted-foreground select-none',
-                  pillTall ? 'left-4' : 'left-0'
+                  'composer-placeholder pointer-events-none absolute top-0 right-0 truncate text-ui-base font-normal leading-[22px] select-none',
+                  pillTall ? 'left-3.5' : 'left-0'
                 )}
               >
                 {placeholderText}
@@ -1710,7 +1867,7 @@ function Composer({
               onKeyDown={onKey}
               onPaste={onPaste}
               className={cn(
-                'draft-input block min-h-[24px] w-full overflow-y-auto break-words border-0 bg-transparent p-0 text-ui-base leading-[24px] text-foreground outline-none transition-[height] duration-[var(--resize-dur)] ease-[var(--resize-ease)]',
+                'draft-input block min-h-[22px] w-full overflow-y-auto break-words border-0 bg-transparent p-0 text-ui-base leading-[22px] text-foreground outline-none transition-[height] duration-[var(--resize-dur)] ease-[var(--resize-ease)]',
                 (isRecording || submitting) && 'opacity-70'
               )}
             />
@@ -1740,7 +1897,7 @@ function Composer({
               type="button"
               onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
               onClick={() => void startRecording()}
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
+              className="composer-ghost grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
               title="Voice input"
               aria-label="Use voice input"
             >
@@ -1764,10 +1921,23 @@ function Composer({
             ))}
           </div>
 
+          {showSteer && (
+            <button
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); e.stopPropagation() }}
+              onClick={onStop}
+              className="composer-ghost grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
+              title="Stop the active run"
+              aria-label="Stop the active run"
+            >
+              <StopIcon />
+            </button>
+          )}
+
           {running && (
             <button
               type="button"
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
+              className="composer-ghost grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
               title="Queue as follow-up (Ctrl+Enter)"
               onClick={() => void submit(true)}
               disabled={!canSubmit || submitting}
@@ -1789,7 +1959,7 @@ function Composer({
             onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
             onClick={onActionButtonClick}
             disabled={submitting}
-            aria-label={showArrow ? "Send prompt" : showStop ? "Stop recording or generation" : "Use voice input"}
+            aria-label={actionLabel}
             className={actionButtonClass(showArrow || showStop)}
           >
             <span className="relative flex h-full w-full items-center justify-center">
@@ -1813,11 +1983,11 @@ function Composer({
               area.current?.focus()
             }
           }}
-          className="relative overflow-visible rounded-xl border border-border bg-composer shadow-[var(--shadow-card)] transition-[border-color,box-shadow] focus-within:border-input-border-focused focus-within:ring-2 focus-within:ring-ring/15 hover:border-input-border-hover"
+          className="composer-card composer-classic relative overflow-visible rounded-[20px] border border-[var(--glass-border)]"
         >
-          <div className="relative px-3.5 pb-[46px] pt-3.5">
+          <div className="relative px-4 pb-[50px] pt-4">
             {!text && (
-              <span aria-hidden className="pointer-events-none absolute inset-x-3.5 top-3.5 truncate text-ui-base font-medium leading-relaxed text-foreground-subtlest select-none">
+              <span aria-hidden className="composer-placeholder pointer-events-none absolute inset-x-3.5 top-3.5 truncate text-ui-base font-medium leading-relaxed select-none">
                 {placeholderText}
               </span>
             )}
@@ -1839,9 +2009,22 @@ function Composer({
             />
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-2 pb-2">
-            {/* Left controls: model + effort · attach */}
+          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-3 pb-2.5">
+            {/* Left controls: attach · model + effort */}
             <div className="flex min-w-0 items-center gap-1">
+              {/* Attach button */}
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => fileInput.current?.click()}
+                disabled={submitting || attachments.length >= MAX_ATTACHMENTS}
+                className="chip composer-attach size-8 justify-center px-0 flex items-center"
+                title="Attach images"
+                aria-label="Attach images"
+              >
+                <PlusIcon />
+              </button>
+
               {providers && onModel && (
                 <ModelEffortPicker
                   model={model}
@@ -1855,19 +2038,6 @@ function Composer({
                   disabled={running}
                 />
               )}
-
-              {/* Attach button */}
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => fileInput.current?.click()}
-                disabled={submitting || attachments.length >= MAX_ATTACHMENTS}
-                className="chip size-8 justify-center px-0 flex items-center"
-                title="Attach images"
-                aria-label="Attach images"
-              >
-                <PlusIcon />
-              </button>
             </div>
 
             {/* Right controls: voice visualizer · queue · action button */}
@@ -1888,10 +2058,23 @@ function Composer({
                 ))}
               </div>
 
+              {showSteer && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation() }}
+                  onClick={onStop}
+                  className="composer-ghost grid size-8 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
+                  title="Stop the active run"
+                  aria-label="Stop the active run"
+                >
+                  <StopIcon />
+                </button>
+              )}
+
               {running && (
                 <button
                   type="button"
-                  className="grid size-8 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
+                  className="composer-ghost grid size-8 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground active:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[var(--disabled-opacity)]"
                   title="Queue as follow-up (Ctrl+Enter)"
                   onClick={() => void submit(true)}
                   disabled={!canSubmit || submitting}
@@ -1908,7 +2091,7 @@ function Composer({
                 onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
                 onClick={onActionButtonClick}
                 disabled={submitting}
-                aria-label={showArrow ? "Send prompt" : showStop ? "Stop recording or generation" : "Use voice input"}
+                aria-label={actionLabel}
                 className={actionButtonClass(showArrow || showStop)}
               >
                 <span className="relative flex h-full w-full items-center justify-center">

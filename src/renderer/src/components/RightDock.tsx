@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { cn } from '../util'
 import {
   Cancel01,
@@ -93,6 +93,7 @@ function DockTabButton({
 }
 
 interface Props {
+  open: boolean
   tabs: DockTab[]
   activeId: string
   onActivate(id: string): void
@@ -102,6 +103,7 @@ interface Props {
 }
 
 export default function RightDock({
+  open,
   tabs,
   activeId,
   onActivate,
@@ -110,8 +112,39 @@ export default function RightDock({
   children
 }: Props): JSX.Element {
   const [width, setWidth] = useState(loadWidth)
+  const [resizing, setResizing] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  // Hold the last open surface for the close tween, then drop it so hidden
+  // file trees and previews do not stay mounted for the rest of the session.
+  const [retain, setRetain] = useState(false)
+  const rootRef = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const tabsRef = useRef(tabs)
+  const activeIdRef = useRef(activeId)
+  const childrenRef = useRef<ReactNode>(null)
+
+  if (open) {
+    tabsRef.current = tabs
+    activeIdRef.current = activeId
+    childrenRef.current = children
+  }
+
+  useEffect(() => {
+    rootRef.current?.toggleAttribute('inert', !open)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) setMenuOpen(false)
+  }, [open])
+
+  useEffect(() => {
+    if (open) {
+      setRetain(true)
+      return
+    }
+    const timer = window.setTimeout(() => setRetain(false), 240)
+    return () => window.clearTimeout(timer)
+  }, [open])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -131,6 +164,7 @@ export default function RightDock({
 
   const beginResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
     event.preventDefault()
+    setResizing(true)
     const startX = event.clientX
     const startWidth = width
     let latest = startWidth
@@ -138,9 +172,11 @@ export default function RightDock({
       latest = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, startWidth + startX - next.clientX))
       setWidth(latest)
     }
-    const up = (): void => {
+    const finish = (): void => {
       window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
+      setResizing(false)
       try {
         localStorage.setItem(WIDTH_KEY, String(latest))
       } catch {
@@ -148,80 +184,92 @@ export default function RightDock({
       }
     }
     window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
   }
+
+  const shownTabs = open ? tabs : retain ? tabsRef.current : []
+  const shownActiveId = open ? activeId : retain ? activeIdRef.current : ''
+  const shownChildren = open ? children : retain ? childrenRef.current : null
+  const style = { '--right-dock-width': `${width}px` } as CSSProperties
 
   return (
     <aside
+      ref={rootRef}
       aria-label="Right panel"
-      style={{ width }}
-      className="relative flex h-full shrink-0 flex-col overflow-hidden border-l border-border-seam bg-background"
+      aria-hidden={!open || undefined}
+      data-open={open ? 'true' : 'false'}
+      data-resizing={resizing ? 'true' : 'false'}
+      style={style}
+      className="right-dock relative flex h-full shrink-0 overflow-hidden bg-background"
     >
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize panel"
-        onPointerDown={beginResize}
-        className="absolute inset-y-0 left-0 z-20 w-1 cursor-col-resize transition-colors hover:bg-border-seam"
-      />
+      <div className="right-dock-inner relative flex h-full shrink-0 flex-col">
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize panel"
+          onPointerDown={beginResize}
+          className="absolute inset-y-0 left-0 z-20 w-1 cursor-col-resize transition-colors hover:bg-border-seam"
+        />
 
-      <div className="flex h-9 shrink-0 items-center border-b border-border-seam">
-        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-1">
-          {tabs.map((tab) => (
-            <DockTabButton
-              key={tab.id}
-              tab={tab}
-              active={tab.id === activeId}
-              onActivate={() => onActivate(tab.id)}
-              onClose={() => onClose(tab.id)}
-            />
-          ))}
-        </div>
-        <div ref={menuRef} className="relative shrink-0 px-1">
-          <button
-            type="button"
-            title="Add panel tab"
-            aria-label="Add panel tab"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((value) => !value)}
-            className={cn(
-              'grid size-7 place-items-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              menuOpen ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-hover hover:text-foreground'
-            )}
-          >
-            <Plus size={14} strokeWidth={2} />
-          </button>
-          {menuOpen && (
-            <div
-              role="menu"
-              className="absolute right-1 top-8 z-50 w-48 overflow-hidden rounded-lg border border-popover-border bg-menu p-1 shadow-[var(--shadow-pop)]"
+        <div className="flex h-9 shrink-0 items-center border-b border-border-seam">
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-1">
+            {shownTabs.map((tab) => (
+              <DockTabButton
+                key={tab.id}
+                tab={tab}
+                active={tab.id === shownActiveId}
+                onActivate={() => onActivate(tab.id)}
+                onClose={() => onClose(tab.id)}
+              />
+            ))}
+          </div>
+          <div ref={menuRef} className="relative shrink-0 px-1">
+            <button
+              type="button"
+              title="Add panel tab"
+              aria-label="Add panel tab"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((value) => !value)}
+              className={cn(
+                'grid size-7 place-items-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                menuOpen ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-hover hover:text-foreground'
+              )}
             >
-              {ADD_ITEMS.map((item) => {
-                const Icon = item.Icon
-                const open = tabs.some((tab) => tab.kind === item.kind)
-                return (
-                  <button
-                    key={item.kind}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      onAdd(item.kind)
-                      setMenuOpen(false)
-                    }}
-                    className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-ui-sm text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground"
-                  >
-                    <Icon size={14} strokeWidth={1.7} className="shrink-0 text-muted-foreground" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                    {open && <span className="shrink-0 text-ui-xs text-foreground-subtlest">Open</span>}
-                  </button>
-                )
-              })}
-            </div>
-          )}
+              <Plus size={14} strokeWidth={2} />
+            </button>
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute right-1 top-8 z-50 w-48 overflow-hidden rounded-lg border border-popover-border bg-menu p-1 shadow-[var(--shadow-pop)]"
+              >
+                {ADD_ITEMS.map((item) => {
+                  const Icon = item.Icon
+                  const added = shownTabs.some((tab) => tab.kind === item.kind)
+                  return (
+                    <button
+                      key={item.kind}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        onAdd(item.kind)
+                        setMenuOpen(false)
+                      }}
+                      className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-ui-sm text-foreground-subtle transition-colors hover:bg-hover hover:text-foreground"
+                    >
+                      <Icon size={14} strokeWidth={1.7} className="shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      {added && <span className="shrink-0 text-ui-xs text-foreground-subtlest">Open</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+        <div className="min-h-0 flex-1 overflow-hidden">{shownChildren}</div>
+      </div>
     </aside>
   )
 }

@@ -51,7 +51,7 @@ export default function Chat({
   toolActivityDisplay = 'compact',
   compactSummary = false,
   workingOrb = 'S1',
-  userMessageVariant = 'centered',
+  userMessageVariant = 'legacy',
   onOpenSubagent
 }: {
   chat: ChatState
@@ -545,7 +545,7 @@ export default function Chat({
   return (
     <div className="relative min-h-0 flex-1">
       {findOpen && (
-        <div className="absolute right-3 top-3 z-20 flex items-center gap-1 rounded-lg border border-border bg-background px-1.5 py-1 shadow-[var(--shadow-pop)]">
+        <div className="chat-find-bar absolute right-4 top-3 z-20 flex items-center gap-1 rounded-2xl border border-border bg-background px-2 py-1.5 shadow-[var(--shadow-pop)]">
           <Search01 size={13} strokeWidth={1.8} className="shrink-0 text-foreground-subtle" aria-hidden />
           <input
             ref={findInput}
@@ -612,9 +612,9 @@ export default function Chat({
         onTouchStart={stopGlide}
         onTouchMove={onUserTouch}
       >
-      <div className="mx-auto flex max-w-3xl flex-col px-5 pb-6 pt-7 sm:px-8" ref={contentRef}>
+      <div className="chat-thread mx-auto flex w-full max-w-[780px] flex-col" ref={contentRef}>
         {chat.items.length === 0 && !chat.streaming && (
-          <div className="mt-[10vh] flex flex-col gap-2 px-1 rise-in">
+          <div className="chat-empty mt-[10vh] flex flex-col items-center gap-2 px-1 text-center rise-in">
             <h2 className="text-balance text-ui-xl font-medium leading-tight tracking-[-0.02em] text-foreground">
               What should we work on in{' '}
               <span className="text-foreground-subtle">{chat.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'this folder'}</span>?
@@ -660,7 +660,7 @@ export default function Chat({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 4 }}
             transition={{ duration: 0.14, ease: 'easeOut' }}
-            className="absolute bottom-4 left-1/2 z-10 flex size-8 -translate-x-1/2 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground shadow-[var(--shadow-pop)] transition-colors hover:bg-hover hover:text-foreground"
+            className="chat-jump-latest absolute bottom-4 left-1/2 z-10 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-[var(--shadow-pop)] transition-colors hover:bg-hover hover:text-foreground"
           >
             <ArrowDown02 size={16} strokeWidth={1.8} />
           </motion.button>

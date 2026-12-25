@@ -249,7 +249,7 @@ export default function ModelEffortPicker({
           e.stopPropagation()
           pickModel(ref)
         }}
-        className="group relative flex h-8 w-full shrink-0 items-center justify-between rounded-xl px-2.5 text-left text-ui-sm font-medium text-muted-foreground outline-none active:scale-[0.98]"
+        className="model-select-row group relative flex h-8 w-full shrink-0 items-center justify-between rounded-[10px] px-2.5 text-left text-ui-sm font-medium text-muted-foreground outline-none active:scale-[0.98]"
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
           <ModelIcon model={modelID} className="size-3.5 shrink-0 opacity-85 transition-opacity group-hover:opacity-100" />
@@ -330,7 +330,7 @@ export default function ModelEffortPicker({
     <div className={cn('flex h-full gap-1.5', isGallery ? 'w-[300px]' : 'w-[224px]')}>
       {isGallery && providerRail}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="mb-1 flex h-8 shrink-0 items-center gap-2 px-2.5">
+        <div className="model-search-row mb-1 flex h-9 shrink-0 items-center gap-2 border-b border-border/70 px-2.5">
           <span className="shrink-0 text-ui-sm font-medium text-muted-foreground select-none">Model</span>
           <div className="relative ml-auto min-w-0 flex-1">
             <HugeiconsIcon
@@ -360,7 +360,7 @@ export default function ModelEffortPicker({
               onMouseDown={(e) => e.stopPropagation()}
               placeholder="Search"
               aria-label="Search models"
-              className="h-7 w-full rounded-lg border border-border bg-muted/50 pl-7 pr-2 text-ui-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-input focus:ring-1 focus:ring-input"
+              className="model-search-input h-7 w-full rounded-lg border border-border bg-muted/50 pl-7 pr-2 text-ui-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-input focus:ring-1 focus:ring-input"
             />
           </div>
         </div>
@@ -370,7 +370,7 @@ export default function ModelEffortPicker({
           onMouseLeave={() => setHoverStyle((prev) => ({ ...prev, opacity: 0, transition: 'opacity 0.2s ease-in' }))}
         >
           <div className="relative flex flex-col gap-0.5">
-            <div style={hoverStyle} className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-8 rounded-xl bg-accent" />
+            <div style={hoverStyle} className="model-hover-pill pointer-events-none absolute inset-x-0 top-0 -z-10 h-8 rounded-[10px]" />
             {modelRows.length > 0 ? (
               modelRows
             ) : (
@@ -430,7 +430,7 @@ export default function ModelEffortPicker({
   )
 
   const rowClass =
-    'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-ui-caption outline-none transition-colors'
+    'model-row flex h-8 w-full items-center gap-2 rounded-[10px] px-2 text-left text-ui-caption outline-none transition-colors'
 
   return (
     <div className="relative min-w-0 shrink" ref={rootRef}>
@@ -449,10 +449,10 @@ export default function ModelEffortPicker({
           trigger === 'bare'
             ? cn(
                 // Footer bar: the model reads as quiet metadata until hovered.
-                'group flex h-6 min-w-0 max-w-[220px] items-center gap-1.5 rounded-lg px-2 leading-none outline-none transition-colors',
+                'model-trigger group flex h-6 min-w-0 max-w-[220px] items-center gap-1.5 rounded-lg px-2 leading-none outline-none transition-colors',
                 open ? 'bg-hover text-foreground' : 'text-muted-foreground hover:bg-hover hover:text-foreground'
               )
-            : 'chip group h-8 min-w-0 max-w-[190px] items-center gap-1.5 py-0 pl-2 pr-1.5 leading-none',
+            : 'model-trigger chip group h-8 min-w-0 max-w-[280px] items-center gap-1.5 py-0 pl-2 pr-1.5 leading-none',
           trigger === 'chip' && open && 'chip-active'
         )}
         title={disabled ? 'Model and effort can be changed between turns' : `${shortModel ?? 'Select model'} · ${currentEffortLabel} effort`}
@@ -502,7 +502,7 @@ export default function ModelEffortPicker({
                 key="picker"
                 style={{ transformOrigin: 'bottom right' }}
                 className={cn(
-                  'overflow-hidden rounded-lg border border-border bg-menu p-2 shadow-md',
+                  'model-panel overflow-hidden rounded-[14px] border border-border bg-menu p-2 shadow-md',
                   panel === 'model' && 'h-[272px]'
                 )}
                 variants={bloomUp}
@@ -518,7 +518,7 @@ export default function ModelEffortPicker({
             <motion.div
               key="rows"
               style={{ transformOrigin: align === 'right' ? 'bottom right' : 'bottom left' }}
-              className="w-[214px] shrink-0 rounded-lg border border-border bg-menu p-1 shadow-md"
+              className="model-popover w-[214px] shrink-0 rounded-2xl border border-border bg-menu p-1 shadow-md"
               variants={bloomUp}
               initial="initial"
               animate="animate"
@@ -591,7 +591,7 @@ export default function ModelEffortPicker({
                 key="picker"
                 style={{ transformOrigin: 'bottom left' }}
                 className={cn(
-                  'overflow-hidden rounded-lg border border-border bg-menu p-2 shadow-md',
+                  'model-panel overflow-hidden rounded-[14px] border border-border bg-menu p-2 shadow-md',
                   panel === 'model' && 'h-[272px]'
                 )}
                 variants={bloomUp}

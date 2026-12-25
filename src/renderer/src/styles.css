@@ -472,24 +472,24 @@
 
 .dark {
   color-scheme: dark;
-  --canvas: #202020;
-  --ink: #d6d6d6;
-  --brand: #6aa3ff;
-  --brand-foreground: #0b1220;
+  --canvas: #141416;
+  --ink: #f2f2f3;
+  --brand: #3ec4c4;
+  --brand-foreground: #08201f;
 
-  --s1: 4.5%;
-  --s2: 7.5%;
-  --s3: 12%;
-  --s4: 18%;
-  --line: 11%;
-  --line-strong: 24%;
-  --control-line: 32%;
+  --s1: 4%;
+  --s2: 6.5%;
+  --s3: 10%;
+  --s4: 14%;
+  --line: 9%;
+  --line-strong: 18%;
+  --control-line: 22%;
   --rail-tone: var(--ink);
-  --rail-s: 4%;
+  --rail-s: 3%;
   --card-lift: 0%;
-  --menu-lift: 6%;
-  --fg-subtle-a: 70%;
-  --fg-subtlest-a: 54%;
+  --menu-lift: 7%;
+  --fg-subtle-a: 68%;
+  --fg-subtlest-a: 48%;
 
   --success: #34d27b;
   --warning: #eab308;
@@ -510,7 +510,7 @@
   --syntax-variable: #e06c75;
   --syntax-operator: #56b6c2;
   --syntax-punctuation: #9aa1ab;
-  --overlay: rgb(0 0 0 / 0.6);
+  --overlay: rgb(8 8 10 / 0.62);
   --shadow-ink: 0 0 0;
   --shadow-strength: 1.5;
 }
@@ -519,6 +519,18 @@
    <html data-theme="…"> swaps the anchors only. Light/dark stays the .dark
    class, so every theme ships both modes. `ThemeId` in preferences.ts lists
    the ids; Settings → Appearance renders the swatches from THEMES there. */
+:root[data-theme='perplexity'] {
+  --canvas: #f7f7f8;
+  --ink: #19191c;
+  --brand: #0e8f8f;
+  --brand-foreground: #ffffff;
+}
+:root.dark[data-theme='perplexity'] {
+  --canvas: #141416;
+  --ink: #f2f2f3;
+  --brand: #3ec4c4;
+  --brand-foreground: #08201f;
+}
 :root[data-theme='nord'] {
   --canvas: #eceff4;
   --ink: #2e3440;
@@ -954,6 +966,160 @@
   --surface-grain: none;
   --composer: color-mix(in srgb, var(--ink) 12%, var(--canvas));
   --composer-footer: color-mix(in srgb, var(--ink) 6%, var(--canvas));
+}
+
+/* ── Glass skin ──────────────────────────────────────────────────────────
+   The neutral default theme follows a quiet dark-glass language: a near-black
+   canvas, a slightly lifted rail, translucent surface gradients, a thin white
+   border and a soft top highlight. Other themes inherit the geometry and keep
+   their own anchors, so their palettes stay coherent rather than being
+   overwritten. */
+:root {
+  --skin-canvas: #141416;
+  --skin-sidebar: #18181a;
+  --skin-text: #f2f2f3;
+  --skin-text-secondary: #a1a1aa;
+  --skin-text-muted: #787880;
+  --skin-text-dim: #5e5e66;
+  --skin-border: rgba(0, 0, 0, 0.09);
+  --skin-border-strong: rgba(0, 0, 0, 0.15);
+  --skin-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --glass-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(244, 244, 247, 0.92) 100%);
+  --glass-fill-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(244, 244, 247, 0.8) 100%);
+  --glass-popover: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(246, 246, 249, 0.99) 100%);
+  --glass-panel: linear-gradient(180deg, rgba(252, 252, 253, 0.95) 0%, rgba(240, 240, 244, 0.98) 100%);
+  --glass-bubble: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(238, 238, 242, 0.96) 100%);
+  --glass-border: rgba(17, 17, 20, 0.09);
+  --glass-border-strong: rgba(17, 17, 20, 0.16);
+  /* Theme-tinted shadow ink: light stays cool graphite, and .dark swaps it
+     for a darkened canvas so shadows never read as a black halo on tinted
+     themes. */
+  --glass-shadow-tint: #121219;
+  --glass-shadow:
+    0 10px 30px color-mix(in srgb, var(--glass-shadow-tint) 9%, transparent),
+    0 2px 8px color-mix(in srgb, var(--glass-shadow-tint) 5%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --glass-shadow-pop:
+    0 22px 56px color-mix(in srgb, var(--glass-shadow-tint) 17%, transparent),
+    0 4px 14px color-mix(in srgb, var(--glass-shadow-tint) 8%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --glass-hover: rgba(17, 17, 20, 0.055);
+  --glass-active: rgba(17, 17, 20, 0.085);
+  --glass-pill: rgba(17, 17, 20, 0.04);
+  --glass-tray: #fbfbfc;
+  --glass-primary: #18181b;
+  --glass-primary-ink: #fafafa;
+  --glass-muted-btn: #c4c5ca;
+  --glass-muted-btn-ink: #ffffff;
+  --glass-input-bg: rgba(17, 17, 20, 0.045);
+  --glass-sidebar: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ffffff 58%, var(--sidebar)) 0%,
+    color-mix(in srgb, var(--sidebar) 94%, transparent) 48%,
+    color-mix(in srgb, var(--sidebar) 88%, transparent) 100%
+  );
+  --glass-dock-fade: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--canvas) 0%, transparent) 0%,
+    color-mix(in srgb, var(--canvas) 86%, transparent) 38%,
+    var(--canvas) 100%
+  );
+}
+.dark {
+  /* Tinted from the active theme's ink + canvas, so Nord, Tokyo Night or
+     Gruvbox get the same glass geometry in their own hue instead of a
+     neutral charcoal patch. The neutral default resolves to #141416-based
+     greys, matching the reference skin. */
+  --skin-border: color-mix(in srgb, var(--ink) 6.5%, transparent);
+  --skin-border-strong: color-mix(in srgb, var(--ink) 10.5%, transparent);
+  --skin-text-muted: color-mix(in srgb, var(--ink) 56%, var(--canvas));
+  --skin-text-dim: color-mix(in srgb, var(--ink) 36%, var(--canvas));
+  --skin-highlight: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+  --glass-fill: linear-gradient(
+    180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 8%, var(--canvas)) 82%, transparent) 0%,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 4%, var(--canvas)) 86%, transparent) 100%
+  );
+  --glass-fill-soft: linear-gradient(
+    180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 6%, var(--canvas)) 68%, transparent) 0%,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 3%, var(--canvas)) 76%, transparent) 100%
+  );
+  --glass-popover: linear-gradient(
+    180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 5%, var(--canvas)) 96%, transparent) 0%,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 2%, var(--canvas)) 98%, transparent) 100%
+  );
+  --glass-panel: linear-gradient(
+    180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 6%, var(--canvas)) 94%, transparent) 0%,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 2%, var(--canvas)) 98%, transparent) 100%
+  );
+  --glass-bubble: linear-gradient(
+    180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 10%, var(--canvas)) 88%, transparent) 0%,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 6%, var(--canvas)) 94%, transparent) 100%
+  );
+  --glass-border: color-mix(in srgb, var(--ink) 10.5%, transparent);
+  --glass-border-strong: color-mix(in srgb, var(--ink) 16%, transparent);
+  --glass-shadow-tint: color-mix(in srgb, var(--canvas) 55%, #000);
+  --glass-shadow:
+    0 12px 34px color-mix(in srgb, var(--glass-shadow-tint) 32%, transparent),
+    0 2px 8px color-mix(in srgb, var(--glass-shadow-tint) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+  --glass-shadow-pop:
+    0 20px 52px color-mix(in srgb, var(--glass-shadow-tint) 42%, transparent),
+    0 4px 14px color-mix(in srgb, var(--glass-shadow-tint) 28%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 11%, transparent);
+  --glass-hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --glass-active: color-mix(in srgb, var(--ink) 8.5%, transparent);
+  --glass-pill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --glass-tray: color-mix(in srgb, var(--ink) 2%, var(--canvas));
+  --glass-primary: var(--ink);
+  --glass-primary-ink: var(--canvas);
+  --glass-muted-btn: color-mix(in srgb, var(--ink) 62%, var(--canvas));
+  --glass-muted-btn-ink: var(--canvas);
+  --glass-input-bg: color-mix(in srgb, color-mix(in srgb, var(--canvas) 78%, black) 58%, transparent);
+  --glass-sidebar: linear-gradient(
+    180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--ink) 6%, var(--sidebar)) 86%, transparent) 0%,
+    color-mix(in srgb, var(--sidebar) 90%, transparent) 46%,
+    color-mix(in srgb, var(--sidebar) 94%, transparent) 100%
+  );
+  --glass-dock-fade: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--canvas) 0%, transparent) 0%,
+    color-mix(in srgb, var(--canvas) 86%, transparent) 38%,
+    var(--canvas) 100%
+  );
+}
+/* Neutral keeps its original graphite/blue anchors; the reference charcoal
+   and teal glass lives in the selectable Perplexity palette. */
+:root.dark[data-theme='default'] {
+  --canvas: #202020;
+  --ink: #d6d6d6;
+  --brand: #6aa3ff;
+  --brand-foreground: #0b1220;
+  --s1: 4.5%;
+  --s2: 7.5%;
+  --s3: 12%;
+  --s4: 18%;
+  --line: 11%;
+  --line-strong: 24%;
+  --control-line: 32%;
+  --rail-s: 4%;
+  --menu-lift: 6%;
+  --fg-subtle-a: 70%;
+  --fg-subtlest-a: 54%;
+  --overlay: rgb(0 0 0 / 0.6);
+}
+:root.dark[data-theme='perplexity'] {
+  --surface-grain: none;
+  --canvas: #141416;
+  --background: #141416;
+  --shell: #18181a;
+  --sidebar: #18181a;
+  --header: #141416;
 }
 
 /* ── transitions-dev (gallery model selector) ─────────────────────────
@@ -2927,4 +3093,849 @@
   72% {
     scale: 1.01;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Glass skin — dark translucent surfaces, pill geometry, quiet chrome
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.app-topstrip {
+  background: var(--background);
+}
+
+.app-sidebar {
+  width: 248px;
+  background: var(--glass-sidebar);
+  color: var(--foreground);
+  border-right: 0;
+  box-shadow:
+    inset -1px 0 0 var(--glass-border),
+    inset -2px 0 0 color-mix(in srgb, var(--ink) 3%, transparent);
+  backdrop-filter: blur(24px) saturate(1.12);
+  -webkit-backdrop-filter: blur(24px) saturate(1.12);
+  transition: width 220ms var(--ease-smooth-out);
+}
+.app-sidebar[data-collapsed='true'] {
+  width: 0;
+}
+.sidebar-inner {
+  transition:
+    opacity 180ms var(--ease-smooth-out),
+    transform 220ms var(--ease-smooth-out);
+}
+.app-sidebar[data-collapsed='true'] .sidebar-inner {
+  opacity: 0;
+  transform: translateX(-10px);
+  pointer-events: none;
+}
+
+/* The right dock mirrors that collapse: the outer column owns the animated
+   width while the inner panel keeps the saved width for the whole tween, so
+   its tab strip and file rows never reflow while collapsing or expanding. */
+.right-dock {
+  width: var(--right-dock-width, 420px);
+  background: var(--background);
+  box-shadow: inset 1px 0 0 var(--border-seam);
+  transition: width 220ms var(--ease-smooth-out);
+}
+.right-dock[data-open='false'] {
+  width: 0;
+}
+.right-dock[data-resizing='true'] {
+  transition: none;
+}
+.right-dock-inner {
+  width: var(--right-dock-width, 420px);
+  transition:
+    opacity 180ms var(--ease-smooth-out),
+    transform 220ms var(--ease-smooth-out);
+}
+.right-dock[data-open='false'] .right-dock-inner {
+  opacity: 0;
+  transform: translateX(10px);
+  pointer-events: none;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.wordmark {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.sidebar-icon-btn {
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.sidebar-icon-btn:hover {
+  background: var(--glass-hover);
+  border-color: var(--glass-border);
+  box-shadow: var(--skin-highlight);
+  color: var(--foreground);
+}
+
+.sidebar-search {
+  background: var(--glass-input-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  box-shadow: var(--skin-highlight);
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+.sidebar-search:focus-within {
+  border-color: var(--glass-border-strong);
+  background: var(--glass-active);
+}
+
+.nav-item {
+  height: 36px;
+  border-radius: 10px;
+  background: transparent;
+  color: color-mix(in srgb, var(--foreground) 92%, transparent);
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+.nav-item:hover {
+  background: var(--glass-hover);
+  color: var(--foreground);
+}
+.nav-item.active {
+  background: var(--glass-active);
+  color: var(--foreground);
+}
+
+.sidebar-section-title {
+  color: var(--skin-text-muted);
+  letter-spacing: -0.005em;
+}
+
+.sidebar-project {
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: var(--glass-pill);
+  box-shadow: var(--skin-highlight);
+  color: var(--muted-foreground);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+.sidebar-project:hover,
+.sidebar-project[aria-expanded='true'] {
+  background: var(--glass-active);
+  border-color: var(--glass-border-strong);
+  color: var(--foreground);
+}
+
+.session-item {
+  min-height: 32px;
+  height: 32px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 10px;
+  color: var(--muted-foreground);
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+.session-item:hover {
+  background: var(--glass-hover);
+  color: var(--foreground);
+  box-shadow: var(--skin-highlight);
+}
+.session-item.active {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ink) 8.5%, transparent) 0%,
+    color-mix(in srgb, var(--ink) 5%, transparent) 100%
+  );
+  color: var(--foreground);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-border),
+    var(--skin-highlight);
+}
+.session-item .session-title {
+  color: inherit;
+}
+.session-item.active .session-title {
+  font-weight: 500;
+}
+
+.sidebar-footer {
+  border-top: 1px solid var(--glass-border);
+  background: transparent;
+}
+.sidebar-footer-link {
+  border-radius: 8px;
+  transition: background-color var(--duration-fast) ease;
+}
+.sidebar-footer-link:hover {
+  background: var(--glass-hover);
+}
+.sidebar-footer-pill {
+  background: var(--glass-pill);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  color: var(--foreground);
+}
+.sidebar-footer-pill:hover {
+  background: var(--glass-active);
+  border-color: var(--glass-border-strong);
+}
+
+/* Glass popovers / menus */
+.glass-menu {
+  background: var(--glass-popover) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow-pop) !important;
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+.glass-menu-row:hover {
+  background: var(--glass-hover);
+}
+
+/* Native primitives and hand-rolled modals join the same glass language. */
+[data-slot='dialog-popup'],
+[data-slot='alert-dialog-popup'],
+[data-slot='command-dialog-popup'],
+[data-slot='drawer-popup'],
+[data-slot='sheet-popup'] {
+  background: var(--glass-panel) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  box-shadow: var(--glass-shadow-pop) !important;
+  backdrop-filter: blur(32px) saturate(1.08);
+  -webkit-backdrop-filter: blur(32px) saturate(1.08);
+}
+[data-slot='popover-popup'],
+[data-slot='menu-popup'],
+[data-slot='context-menu-popup'],
+[data-slot='select-popup'],
+[data-slot='autocomplete-popup'],
+[data-slot='combobox-popup'] {
+  background: var(--glass-popover) !important;
+  border-color: var(--glass-border-strong) !important;
+  box-shadow: var(--glass-shadow-pop) !important;
+  backdrop-filter: blur(28px) saturate(1.08);
+  -webkit-backdrop-filter: blur(28px) saturate(1.08);
+}
+[data-slot='tooltip-popup'] {
+  background: var(--glass-popover) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  box-shadow: var(--glass-shadow) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+[data-slot='dialog-footer'],
+[data-slot='alert-dialog-footer'] {
+  background: transparent !important;
+  border-color: var(--glass-border) !important;
+}
+.glass-dialog {
+  border: 1px solid var(--glass-border-strong) !important;
+  background: var(--glass-panel) !important;
+  box-shadow: var(--glass-shadow-pop) !important;
+  backdrop-filter: blur(32px) saturate(1.08);
+  -webkit-backdrop-filter: blur(32px) saturate(1.08);
+}
+.glass-dialog input,
+.glass-dialog textarea {
+  background: var(--glass-input-bg) !important;
+  border-color: var(--glass-border) !important;
+}
+
+/* ── Home hero ───────────────────────────────────────────────────────────── */
+.home-view {
+  padding-top: 24px;
+}
+.hero-logo {
+  width: 28px;
+  height: 28px;
+  color: var(--foreground);
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+.hero-title {
+  margin: 0 0 24px;
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+  color: var(--foreground);
+  text-align: center;
+  text-wrap: balance;
+}
+.hero-project {
+  background: var(--glass-fill-soft);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 2px 10px color-mix(in srgb, var(--glass-shadow-tint) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition:
+    background var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+.hero-project:hover {
+  background: var(--glass-fill);
+  color: var(--foreground);
+  border-color: var(--glass-border-strong);
+}
+.home-recents {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.home-recents-heading {
+  color: var(--skin-text-muted);
+  letter-spacing: 0.01em;
+}
+.home-recents-heading span[aria-hidden='true'] {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--glass-border) 35%,
+    var(--glass-border) 65%,
+    transparent
+  );
+}
+.home-recent-list {
+  width: 100%;
+}
+.home-recent-row {
+  border-radius: 12px;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+.home-recent-row:hover {
+  background: var(--glass-hover);
+}
+.home-recent-row:active {
+  background: var(--glass-active);
+}
+
+/* ── Chat transcript ─────────────────────────────────────────────────────── */
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 40px 24px 24px;
+}
+.chat-thread .transcript-row > .mt-5,
+.chat-thread > .transcript-row.mt-5 {
+  margin-top: 0;
+}
+.chat-thread .transcript-row + .transcript-row {
+  margin-top: 0;
+}
+.chat-empty {
+  padding-top: 0;
+}
+
+.msg-content {
+  max-width: 700px;
+  color: var(--foreground);
+  font-size: var(--assistant-font-size, 14px);
+  line-height: 1.65;
+  letter-spacing: -0.003em;
+}
+
+.chat-markdown {
+  line-height: 1.65;
+}
+.chat-markdown p,
+.chat-markdown ul,
+.chat-markdown ol,
+.chat-markdown blockquote,
+.chat-markdown pre {
+  margin: 0.75rem 0;
+}
+.chat-markdown p + p {
+  margin-top: 12px;
+}
+.chat-markdown pre {
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-input-bg);
+}
+.dark .chat-markdown :not(pre) > code {
+  background: var(--glass-pill);
+  border-color: var(--glass-border);
+}
+
+/* User bubbles: right-aligned glass pill (legacy) or full-width card. */
+.user-bubble-pill {
+  background: var(--glass-bubble);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 2px 10px color-mix(in srgb, var(--glass-shadow-tint) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  color: var(--foreground);
+  padding: 11px 18px;
+  font-size: calc(var(--ui-font-size) + 1.5px);
+  line-height: 1.45;
+  max-width: 78%;
+  word-break: break-word;
+}
+.user-bubble-pill.multiline {
+  border-radius: 20px;
+}
+.user-bubble-pill .chat-markdown,
+.user-bubble-centered .chat-markdown {
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+.user-bubble-pill .chat-markdown p,
+.user-bubble-centered .chat-markdown p {
+  margin: 0;
+}
+.user-bubble-pill .chat-markdown p + p {
+  margin-top: 8px;
+}
+.user-bubble-centered {
+  background: var(--glass-fill-soft);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 2px 10px color-mix(in srgb, var(--glass-shadow-tint) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--foreground);
+}
+
+.chat-find-bar {
+  background: var(--glass-popover);
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-pop);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+.chat-jump-latest {
+  background: var(--glass-popover);
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-pop);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* ── Composer ────────────────────────────────────────────────────────────── */
+.composer-dock {
+  padding: 16px 24px 12px;
+  background: var(--glass-dock-fade);
+}
+
+.composer-card {
+  background: var(--glass-fill) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+.composer-card:focus-within {
+  border-color: var(--glass-border-strong) !important;
+  box-shadow:
+    0 12px 40px color-mix(in srgb, var(--glass-shadow-tint) 32%, transparent),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.composer-classic {
+  min-height: 112px;
+  border-radius: 20px;
+}
+.composer-classic > .relative {
+  padding: 16px 16px 52px 18px;
+}
+.composer-classic .draft-input {
+  font-size: calc(var(--ui-font-size) + 2px);
+  line-height: 1.48;
+}
+.composer-classic .composer-placeholder {
+  font-size: calc(var(--ui-font-size) + 2px);
+  line-height: 1.48;
+  font-weight: 400;
+  color: var(--skin-text-muted);
+}
+.composer-placeholder {
+  color: var(--skin-text-muted);
+  transition: opacity var(--duration-quick) var(--ease-smooth-out);
+}
+/* Once the field is focused its caret is visible; fade the overlay hint so
+   the caret never sits on top of the placeholder's first glyph. */
+.composer-card:focus-within .composer-placeholder,
+.composer-pill:focus-within .composer-placeholder {
+  opacity: 0;
+}
+
+.composer-attach,
+.composer-root .chip.composer-attach {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 9999px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--skin-text-muted);
+  backdrop-filter: none;
+}
+.composer-attach:hover,
+.composer-root .chip.composer-attach:hover {
+  background: var(--glass-hover);
+  border: 0;
+  box-shadow: none;
+  color: var(--foreground);
+}
+
+.composer-root .composer-ghost {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: var(--skin-text-muted);
+}
+
+/* Compact follow-up pill */
+.composer-pill {
+  background: var(--glass-fill) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  box-shadow:
+    0 8px 32px color-mix(in srgb, var(--glass-shadow-tint) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  padding: 4px 6px 4px 10px;
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+.composer-pill:focus-within {
+  border-color: rgba(255, 255, 255, 0.21) !important;
+  box-shadow:
+    0 10px 36px color-mix(in srgb, var(--glass-shadow-tint) 34%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+.composer-pill .draft-input {
+  font-size: var(--ui-font-size);
+}
+.composer-pill .composer-placeholder {
+  font-size: var(--ui-font-size);
+  line-height: 22px;
+}
+.composer-pill .composer-attach {
+  width: 28px;
+  height: 28px;
+}
+
+/* Model trigger inside composer: quiet ghost pill with icon + name + effort. */
+.composer-root .chip:not(.composer-attach) {
+  height: 28px;
+  padding: 0 8px;
+  gap: 5px;
+  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--skin-text-muted);
+  backdrop-filter: none;
+  font-size: calc(var(--ui-font-size) - 0.5px);
+}
+.composer-root .chip:not(.composer-attach):hover,
+.composer-root .chip:not(.composer-attach).chip-active {
+  background: var(--glass-hover);
+  border: 0;
+  box-shadow: none;
+  color: var(--foreground);
+}
+.composer-root .model-trigger > span.truncate {
+  color: var(--muted-foreground);
+}
+.composer-root .model-trigger:hover > span.truncate,
+.composer-root .model-trigger.chip-active > span.truncate {
+  color: var(--foreground);
+}
+
+/* Primary action: white circular send / stop, muted grey when idle mic. */
+.composer-root .composer-action {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: var(--glass-primary);
+  color: var(--glass-primary-ink);
+  box-shadow:
+    0 2px 10px rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.composer-root .composer-action:hover {
+  background: var(--glass-primary);
+  opacity: 0.94;
+  transform: scale(1.04);
+}
+.composer-root .composer-action:active {
+  transform: scale(0.95);
+}
+.composer-root .composer-action:disabled {
+  opacity: var(--disabled-opacity);
+}
+.composer-pill .composer-action {
+  width: 30px;
+  height: 30px;
+}
+
+/* Collapsed queue pill above the composer: same glass material as the tray. */
+.composer-queue-pill {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+/* Slash / mention tray */
+.composer-tray {
+  background: var(--glass-tray);
+  border: 1px solid var(--glass-border);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  box-shadow:
+    0 -14px 40px color-mix(in srgb, var(--glass-shadow-tint) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* ── Model / effort popovers ─────────────────────────────────────────────── */
+.model-popover,
+.model-panel {
+  background: var(--glass-popover) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  box-shadow: var(--glass-shadow-pop) !important;
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+.model-popover {
+  border-radius: 16px;
+  padding: 3px;
+  width: 268px;
+}
+.model-panel {
+  border-radius: 14px;
+}
+.model-popover .model-row {
+  height: 38px;
+  border-radius: 12px;
+  font-size: calc(var(--ui-font-size) + 0.5px);
+  font-weight: 500;
+  color: var(--foreground);
+}
+/* Model list rows stay on the component's 32px grid (h-8, gap-0.5): the
+   sliding hover pill translates idx * 34px, so overriding this height makes
+   the pill drift and overlap neighbouring rows. */
+.model-select-row {
+  border-radius: 10px;
+  font-size: calc(var(--ui-font-size) + 0.5px);
+  font-weight: 500;
+  color: var(--foreground);
+  background: transparent;
+}
+.model-popover .model-row:hover,
+.model-select-row:hover {
+  background: var(--glass-hover);
+}
+.model-hover-pill {
+  background: var(--glass-hover);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+}
+.model-search-row {
+  height: 40px;
+  border-bottom: 1px solid var(--glass-border);
+  margin-bottom: 4px;
+}
+.model-search-row .model-search-input {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding-left: 4px;
+  font-size: calc(var(--ui-font-size) + 0.5px);
+}
+.model-search-row .model-search-input:focus {
+  border: 0;
+  box-shadow: none;
+}
+.model-popover .model-row + .model-row,
+.model-popover .model-row {
+  margin-top: 0;
+}
+
+/* ── Command palette ─────────────────────────────────────────────────────── */
+.command-palette {
+  background: var(--glass-popover) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--glass-shadow-pop) !important;
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+.command-palette-search {
+  height: 48px;
+  border-bottom-color: var(--glass-border) !important;
+}
+.command-palette-row {
+  border-radius: 10px;
+  transition: background-color var(--duration-quick) var(--ease-smooth-out);
+}
+.command-palette-row:hover {
+  background: var(--glass-hover);
+}
+.command-palette-row[data-active='true'] {
+  background: var(--glass-active);
+  color: var(--foreground);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.command-palette > div:last-child {
+  border-top-color: var(--glass-border);
+}
+
+/* ── Settings modal ──────────────────────────────────────────────────────── */
+.settings-panel {
+  background: var(--glass-panel) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--glass-shadow-pop) !important;
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+}
+.settings-rail {
+  background: var(--glass-fill-soft) !important;
+  border-color: var(--glass-border) !important;
+}
+.settings-card {
+  background: var(--glass-fill-soft) !important;
+  border-color: var(--glass-border) !important;
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.settings-card > div {
+  border-color: var(--glass-border) !important;
+}
+.settings-panel button[role='combobox'] {
+  background: var(--glass-input-bg) !important;
+  border-color: var(--glass-border) !important;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.settings-panel input:not([type='range']):not([type='checkbox']):not([type='radio']) {
+  background: var(--glass-input-bg) !important;
+  border-color: var(--glass-border) !important;
+}
+.settings-panel .settings-rail button {
+  border-radius: 9px;
+}
+
+/* ── Global glass popovers / dropdown menus ─────────────────────────────── */
+.bg-menu {
+  background: var(--glass-popover) !important;
+  border-color: var(--glass-border-strong) !important;
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+.rounded-lg.bg-menu {
+  border-radius: 14px;
+  box-shadow: var(--glass-shadow-pop);
+}
+
+/* ── Glass effects off ───────────────────────────────────────────────────────
+   Settings > Appearance > Glass effects. Keep the layout and palette, but
+   swap translucency/blur/sheen for the theme's solid surfaces and flat lift. */
+:root[data-glass='off'] {
+  --glass-fill: var(--composer);
+  --glass-fill-soft: color-mix(in srgb, var(--ink) 2.5%, var(--canvas));
+  --glass-popover: color-mix(in srgb, var(--composer) 88%, var(--canvas));
+  --glass-panel: color-mix(in srgb, var(--composer) 90%, var(--canvas));
+  --glass-bubble: var(--glass-fill);
+  --glass-sidebar: var(--sidebar);
+  --glass-tray: color-mix(in srgb, var(--composer) 88%, var(--canvas));
+  --glass-dock-fade: var(--background);
+  --glass-border: color-mix(in srgb, var(--ink) 11%, var(--canvas));
+  --glass-border-strong: color-mix(in srgb, var(--ink) 18%, var(--canvas));
+  --glass-hover: color-mix(in srgb, var(--ink) 5.5%, transparent);
+  --glass-active: color-mix(in srgb, var(--ink) 8.5%, transparent);
+  --glass-pill: color-mix(in srgb, var(--ink) 4%, transparent);
+  --glass-input-bg: var(--code);
+  --glass-shadow: var(--shadow-card);
+  --glass-shadow-pop: var(--shadow-pop);
+  --skin-highlight: 0 0 0 transparent;
+}
+/* Dark surfaces elevate by getting lighter, not by falling back to --card:
+   themes like Zeron keep --card-lift at 0%, which made cards sink to the
+   near-black canvas inside a lifted panel. */
+:root.dark[data-glass='off'] {
+  --glass-fill: color-mix(in srgb, var(--ink) 12%, var(--canvas));
+  --glass-fill-soft: color-mix(in srgb, var(--ink) 9.5%, var(--canvas));
+  --glass-popover: color-mix(in srgb, var(--ink) 8%, var(--canvas));
+  --glass-panel: color-mix(in srgb, var(--ink) 6.5%, var(--canvas));
+  --glass-bubble: var(--glass-fill);
+  --glass-tray: color-mix(in srgb, var(--ink) 8%, var(--canvas));
+  --glass-sidebar: var(--sidebar);
+  --glass-border: color-mix(in srgb, var(--ink) 11%, var(--canvas));
+  --glass-border-strong: color-mix(in srgb, var(--ink) 18%, var(--canvas));
+  --glass-hover: color-mix(in srgb, var(--ink) 7%, transparent);
+  --glass-active: color-mix(in srgb, var(--ink) 10%, transparent);
+  --glass-pill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --glass-input-bg: color-mix(in srgb, var(--ink) 4%, var(--canvas));
+}
+:root[data-glass='off'] *,
+:root[data-glass='off'] *::before,
+:root[data-glass='off'] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-glass='off'] .app-sidebar {
+  box-shadow: inset -1px 0 0 var(--border);
+}
+:root[data-glass='off'] .session-item.active {
+  background: var(--glass-active);
+}
+:root[data-glass='off'] .user-bubble-pill,
+:root[data-glass='off'] .user-bubble-centered {
+  background: var(--glass-fill);
+  box-shadow: var(--shadow-card);
+}
+:root[data-glass='off'] .hero-project {
+  box-shadow: var(--shadow-card);
+}
+:root[data-glass='off'] .composer-card:focus-within,
+:root[data-glass='off'] .composer-pill,
+:root[data-glass='off'] .composer-pill:focus-within,
+:root[data-glass='off'] .composer-tray {
+  box-shadow: var(--shadow-card);
+}
+:root[data-glass='off'] .composer-pill:focus-within {
+  border-color: var(--glass-border-strong) !important;
+}
+:root[data-glass='off'] .composer-root .composer-action,
+:root[data-glass='off'] .command-palette-row[data-active='true'],
+:root[data-glass='off'] .settings-card,
+:root[data-glass='off'] .settings-panel button[role='combobox'],
+:root[data-glass='off'] .sidebar-footer-pill {
+  box-shadow: none;
+}
+:root[data-glass='off'] .model-hover-pill {
+  border-color: var(--border);
+  box-shadow: none;
+}
+:root[data-glass='off'] .attachment-lightbox-frame {
+  box-shadow: var(--shadow-pop) !important;
 }

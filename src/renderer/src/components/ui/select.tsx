@@ -154,7 +154,7 @@ export function SelectPopup({
           >
             <ChevronUp className="relative size-4.5 sm:size-4" />
           </SelectPrimitive.ScrollUpArrow>
-          <div className="relative h-full min-w-(--anchor-width) rounded-[14px] border border-popover-border bg-menu not-dark:bg-clip-padding shadow-[var(--shadow-pop)]">
+          <div className="glass-menu relative h-full min-w-(--anchor-width) rounded-[14px] border border-popover-border bg-menu not-dark:bg-clip-padding shadow-[var(--shadow-pop)]">
             <SelectPrimitive.List
               className={cn(
                 "max-h-(--available-height) overflow-y-auto p-1",

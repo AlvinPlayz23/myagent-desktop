@@ -173,7 +173,7 @@ export default function ToolsModal({ sessionId, onClose, onSaved }: Props): JSX.
         aria-modal="true"
         aria-labelledby="tools-modal-title"
         tabIndex={-1}
-        className="flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-popover-border bg-popover text-popover-foreground shadow-lg focus:outline-none"
+        className="glass-dialog flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-popover-border bg-popover text-popover-foreground shadow-lg focus:outline-none"
         onMouseDown={(event) => event.stopPropagation()}
         variants={bloomIn}
         initial="initial"

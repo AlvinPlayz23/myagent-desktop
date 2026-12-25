@@ -188,11 +188,11 @@ export default function CommandPalette({
         initial={{ opacity: 0, y: -6, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-        className="flex max-h-[min(64vh,520px)] w-[620px] max-w-[92vw] flex-col overflow-hidden rounded-2xl border border-border bg-shell shadow-[var(--shadow-pop)]"
+        className="command-palette flex max-h-[min(64vh,520px)] w-[620px] max-w-[92vw] flex-col overflow-hidden rounded-2xl border border-border bg-shell shadow-[var(--shadow-pop)]"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
       >
-        <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-border px-4">
+        <div className="command-palette-search flex h-12 shrink-0 items-center gap-2.5 border-b border-border px-4">
           <Search01 size={15} strokeWidth={1.7} className="shrink-0 text-foreground-subtle" aria-hidden />
           <input
             ref={inputRef}
@@ -233,8 +233,9 @@ export default function CommandPalette({
                   type="button"
                   onClick={() => runEntry(row.entry)}
                   onMouseMove={() => setActive(row.index)}
+                  data-active={row.index === active}
                   className={cn(
-                    'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left outline-none transition-colors duration-[var(--duration-instant)]',
+                    'command-palette-row flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left outline-none transition-colors duration-[var(--duration-instant)]',
                     row.index === active
                       ? 'bg-selected text-foreground'
                       : 'text-foreground-subtle hover:bg-hover hover:text-foreground'

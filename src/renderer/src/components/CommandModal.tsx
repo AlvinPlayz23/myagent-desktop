@@ -24,7 +24,7 @@ export default function CommandModal({
       transition={{ duration: 0.15, ease: 'easeOut' }}
     >
       <motion.section
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-popover-border bg-popover text-popover-foreground shadow-lg"
+        className="glass-dialog w-full max-w-xl overflow-hidden rounded-2xl border border-popover-border bg-popover text-popover-foreground shadow-lg"
         onMouseDown={(event) => event.stopPropagation()}
         variants={bloomIn}
         initial="initial"

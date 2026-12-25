@@ -52,7 +52,7 @@ export default function RenameSessionModal({ initialTitle, onClose, onSave }: Pr
       transition={{ duration: 0.15, ease: 'easeOut' }}
     >
       <motion.form
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-popover-border bg-popover text-popover-foreground shadow-lg"
+        className="glass-dialog w-full max-w-md overflow-hidden rounded-2xl border border-popover-border bg-popover text-popover-foreground shadow-lg"
         onSubmit={submit}
         onMouseDown={(event) => event.stopPropagation()}
         initial="initial"

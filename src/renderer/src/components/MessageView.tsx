@@ -107,7 +107,7 @@ interface Props {
    * down the inside of the fold. Chat.tsx sets it on the final answer alone.
    */
   copyable?: boolean
-  /** Centered transcript block (default) or the original right-aligned bubble. */
+  /** Centered transcript block or the right-aligned glass bubble (default). */
   userMessageVariant?: UserMessageVariant
 }
 
@@ -179,8 +179,10 @@ function MessageView({
   showThinking = true,
   thinkingDurations,
   copyable = false,
-  userMessageVariant = 'centered'
+  userMessageVariant = 'legacy'
 }: Props): JSX.Element | null {
+  // User bubbles keep the interface scale; assistant prose reads its own
+  // --assistant-font-size token (Settings > Chat > Assistant messages).
   const messageClass = messageSize === 'compact' ? 'text-ui-xs' : messageSize === 'large' ? 'text-ui-base' : 'text-ui-sm'
   // The wire can deliver `"content": null` (Go nil slice), e.g. a streaming
   // partial that never produced a block before stop/abort. Never let that
@@ -206,11 +208,18 @@ function MessageView({
       ) : null
 
     if (userMessageVariant === 'legacy') {
+      const multiline = text.includes('\n') || text.length > 84 || images.length > 0
       return (
         <div className="flex justify-end">
-          {/* Flat bubble: one radius step below the composer so the two read as
-              the same family without a tail. */}
-          <div className={cn('flex max-w-[80%] flex-col rounded-xl bg-hover p-2.5 leading-relaxed text-foreground', text && 'px-4', messageClass)}>
+          {/* Right-aligned glass bubble: a full pill for a short line, a
+              softer 20px rounded card once the prompt wraps. */}
+          <div
+            className={cn(
+              'user-bubble-pill flex max-w-[78%] flex-col leading-relaxed text-foreground',
+              multiline ? 'multiline rounded-[20px]' : 'rounded-full',
+              messageClass
+            )}
+          >
             <UserMessageBody>
               {media}
               {text && <Markdown text={text} />}
@@ -221,7 +230,7 @@ function MessageView({
     }
 
     return (
-      <div className={cn('flex w-full flex-col rounded-xl bg-hover p-3 leading-relaxed text-foreground', messageClass)}>
+      <div className={cn('user-bubble-centered flex w-full flex-col rounded-2xl p-3 leading-relaxed text-foreground', messageClass)}>
         <UserMessageBody>
           {media}
           {text && <Markdown text={text} />}
@@ -262,12 +271,12 @@ function MessageView({
             // message finalizes and this branch stops matching.
             if (streaming) {
               return (
-                <div key={i} className={cn('chat-markdown whitespace-pre-wrap', messageClass)}>
+                <div key={i} className="chat-markdown msg-content whitespace-pre-wrap">
                   {block.text}
                 </div>
               )
             }
-            return <div key={i} className={messageClass}><Markdown text={block.text} /></div>
+            return <div key={i} className="msg-content"><Markdown text={block.text} /></div>
           }
           if (block.type === 'image' && block.data && block.mimeType) {
             return (
