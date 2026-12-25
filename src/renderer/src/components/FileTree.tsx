@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import type { WorkspaceDirEntry } from '../../../shared/protocol'
 import { api } from '../api'
+import { disclosure } from '../motion'
 import { baseName, cn } from '../util'
 import { ChevronRight, Folder01, Loading03, Refresh01 } from './ui/icons'
 import FileIcon from './FileIcon'
@@ -137,16 +139,26 @@ function DirRow({
         <FileIcon path={entry.path} type="directory" expanded={open} size={16} className="shrink-0" />
         <span className="min-w-0 truncate">{entry.name}</span>
       </button>
-      {open && (
-        <DirList
-          cwd={cwd}
-          rel={entry.path}
-          depth={depth + 1}
-          refresh={refresh}
-          activePath={activePath}
-          onOpenFile={onOpenFile}
-        />
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            variants={disclosure}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="overflow-hidden"
+          >
+            <DirList
+              cwd={cwd}
+              rel={entry.path}
+              depth={depth + 1}
+              refresh={refresh}
+              activePath={activePath}
+              onOpenFile={onOpenFile}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

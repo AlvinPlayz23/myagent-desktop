@@ -1,7 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { HugeiconsIcon } from '@hugeicons/react'
-import { Message01Icon } from '@hugeicons/core-free-icons'
 import { ChevronDown, Folder01, FolderAdd, Rotate01 } from './ui/icons'
 import type { ContentBlock, ProvidersInfo, ReasoningEffort, SessionMeta } from '../../../shared/protocol'
 import Composer from './Composer'
@@ -10,7 +8,7 @@ import { Button } from './ui/button'
 import { cn, relTime } from '../util'
 import type { CommandName } from '../commands'
 import type { ComposerVariant, EffortSelectorVariant, ModelSelectorVariant } from '../preferences'
-import { BLOOM_FAST, disclosure } from '../motion'
+import { BLOOM_FAST } from '../motion'
 
 interface Props {
   loading: boolean
@@ -39,16 +37,36 @@ interface Props {
   onSettings?(): void
 }
 
+/** Eight-ray asterisk mark shown above the home title. */
+function HeroMark(): JSX.Element {
+  return (
+    <svg className="hero-logo" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      {[0, 45, 90, 135].map((deg) => (
+        <line
+          key={deg}
+          x1="14"
+          y1="3.2"
+          x2="14"
+          y2="24.8"
+          transform={`rotate(${deg} 14 14)`}
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+      ))}
+    </svg>
+  )
+}
+
 function Home(props: Props): JSX.Element {
   const {
-    loading, fatal, projects, selected, appName,
+    loading, fatal, projects, selected,
     onSelect, onAddProject, onRemoveProject, onSend, onRetry,
     providers, onDiscoverModels, notice, onDismissNotice,
     sendOnEnter, modelSelectorVariant, effortSelectorVariant, composerVariant, onCommand,
     recentSessions = [], onOpenSession
   } = props
   const [open, setOpen] = useState(false)
-  const [recentsOpen, setRecentsOpen] = useState(false)
   const [model, setModel] = useState(providers.defaultModel ?? '')
   const [effort, setEffort] = useState<ReasoningEffort>('medium')
   const pop = useRef<HTMLDivElement>(null)
@@ -62,19 +80,18 @@ function Home(props: Props): JSX.Element {
   }, [])
 
   const current = projects.find((p) => p.cwd === selected) ?? projects[0] ?? null
-  const recents = recentSessions.slice(0, 6)
-
+  const recents = recentSessions.slice(0, 4)
 
   // Auto margins, not flex centering: a centered flex child that outgrows the
   // viewport is clipped at the top with no way to scroll to it, which cut the
   // heading off in short windows. `m-auto` still centers while it fits, and
   // lets the full column scroll once it does not.
   return (
-    <div className="flex min-h-0 flex-1 overflow-y-auto px-6">
-      <div className="m-auto flex w-full max-w-3xl flex-col items-center gap-3 pb-16">
+    <div className="home-view flex min-h-0 flex-1 overflow-y-auto px-6">
+      <div className="hero-stack m-auto flex w-full max-w-[636px] flex-col items-center pb-12">
         {fatal ? (
           <div className="flex w-full max-w-xl flex-col items-center gap-4">
-            <pre className="max-h-48 w-full overflow-auto rounded-lg border border-destructive/30 bg-destructive/8 p-4 font-mono text-ui-sm leading-relaxed text-destructive-foreground">
+            <pre className="max-h-48 w-full overflow-auto rounded-2xl border border-destructive/30 bg-destructive/8 p-4 font-mono text-ui-sm leading-relaxed text-destructive-foreground">
               {fatal}
             </pre>
             <Button onClick={onRetry}>
@@ -93,48 +110,49 @@ function Home(props: Props): JSX.Element {
             ))}
           </div>
         ) : projects.length === 0 ? (
-          <Button onClick={onAddProject} size="lg">
-            <FolderAdd size={15} strokeWidth={1.8} />
-            <span>Add a project</span>
-          </Button>
+          <div className="flex flex-col items-center gap-5">
+            <HeroMark />
+            <h1 className="hero-title">Where should we begin?</h1>
+            <Button onClick={onAddProject} size="lg">
+              <FolderAdd size={15} strokeWidth={1.8} />
+              <span>Add a project</span>
+            </Button>
+          </div>
         ) : (
-          <div className="flex w-full flex-col gap-4">
-            {/* Header row: app name left, project picker right  the original
-                layout, kept quiet so the composer stays the focus. */}
-            {/* Stacking: the composer's own popovers (model picker) must paint
-                over the app-name text, so the composer sits above by default.
-                The project picker is inside this header row — whose blur/filter
-                variant makes it a stacking context — so the header only rises
-                above the composer while that picker is open. */}
-            <div
-              className={cn(
-                'flex flex-col items-center gap-3 px-5 pb-3',
-                open ? 'relative z-30' : 'relative z-10'
-              )}
-            >
-              <h1 className="m-0 min-w-0 max-w-full text-balance text-center text-ui-xl font-medium text-foreground">
-                Where should we begin?
-              </h1>
-              {/* The footer composer owns the project control, so this header
-                  picker steps aside instead of duplicating it. */}
-              {composerVariant !== 'footer' && (
-              <div className="relative shrink-0" ref={pop} aria-label={appName}>
+          <div className="flex w-full flex-col items-center">
+            <HeroMark />
+            <h1 className="hero-title">Where should we begin?</h1>
+
+            {/* Project context sits quietly above the glass composer. The
+                footer composer owns the project control, so this picker steps
+                aside instead of duplicating it. Stacking: the composer's own
+                popovers (model picker) must paint over this row, so the picker
+                rises only while open. */}
+            {composerVariant !== 'footer' && (
+              <div
+                className={cn('relative z-10 mb-3 flex justify-center', open && 'z-30')}
+                ref={pop}
+                aria-label={props.appName}
+              >
                 <button
-                  className="flex h-7 max-w-[280px] items-center gap-2 rounded-md px-2 text-muted-foreground outline-none transition-colors duration-[var(--duration-instant)] hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  type="button"
+                  className="hero-project inline-flex h-8 max-w-[280px] items-center gap-2 rounded-full px-3 text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => setOpen(!open)}
                   title={current?.cwd}
+                  aria-haspopup="listbox"
+                  aria-expanded={open}
                 >
                   <Folder01 size={14} strokeWidth={1.8} className="shrink-0 text-muted-foreground" />
                   <span className="truncate text-ui-caption font-medium text-foreground">
                     {current?.name ?? 'project'}
                   </span>
-                  <ChevronDown size={14} className="shrink-0 text-muted-foreground" />
+                  <ChevronDown size={14} className={cn('shrink-0 text-muted-foreground transition-transform duration-200', open && 'rotate-180')} />
                 </button>
 
                 <AnimatePresence>
                   {open && (
                     <motion.div
-                      className="absolute left-1/2 top-9 z-50 max-h-[320px] w-[260px] -translate-x-1/2 origin-top overflow-y-auto rounded-lg border border-popover-border bg-menu p-1 shadow-[var(--shadow-pop)]"
+                      className="glass-menu absolute left-1/2 top-10 z-50 max-h-[320px] w-[268px] -translate-x-1/2 origin-top overflow-y-auto rounded-2xl border border-popover-border bg-menu p-1.5 shadow-[var(--shadow-pop)]"
                       initial={{ opacity: 0, y: -6, scale: 0.97 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -3, scale: 0.99 }}
@@ -144,7 +162,7 @@ function Home(props: Props): JSX.Element {
                         <button
                           key={p.cwd}
                           className={cn(
-                            'flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left transition-colors hover:bg-accent',
+                            'glass-menu-row flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left transition-colors',
                             p.cwd === current?.cwd && 'bg-selected'
                           )}
                           onClick={() => {
@@ -154,36 +172,36 @@ function Home(props: Props): JSX.Element {
                           title={p.cwd}
                         >
                           <Folder01
-                            size={13}
+                            size={14}
                             strokeWidth={1.8}
                             className={cn(
                               'shrink-0',
                               p.cwd === current?.cwd ? 'text-foreground' : 'text-muted-foreground'
                             )}
                           />
-                          <span className="shrink-0 text-ui-caption font-medium text-foreground">
+                          <span className="min-w-0 flex-1 truncate text-ui-base font-medium text-foreground">
                             {p.name}
                           </span>
                         </button>
                       ))}
+                      <div className="mx-1 my-1 h-px bg-border/70" aria-hidden />
                       <button
-                        className="mt-1 flex w-full items-center gap-2.5 rounded-md border-t border-border px-3 pb-2 pt-2.5 text-left text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                        className="glass-menu-row flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-muted-foreground transition-colors hover:text-foreground"
                         onClick={() => {
                           setOpen(false)
                           onAddProject()
                         }}
                       >
-                        <FolderAdd size={13} strokeWidth={1.8} className="shrink-0" />
-                        <span className="text-ui-caption">Add project…</span>
+                        <FolderAdd size={14} strokeWidth={1.8} className="shrink-0" />
+                        <span className="text-ui-base">Add project…</span>
                       </button>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
-              )}
-            </div>
+            )}
 
-            <div className="relative z-20">
+            <div className="relative z-20 w-full">
               <Composer
                 running={false}
                 onSend={(content) => {
@@ -199,7 +217,7 @@ function Home(props: Props): JSX.Element {
                 }}
                 onStop={() => {}}
                 cwd={current?.cwd ?? null}
-                placeholder={`Start a session in ${current?.name ?? 'this project'}…`}
+                placeholder="Ask anything…"
                 model={model || providers.defaultModel}
                 providers={providers}
                 onDiscoverModels={onDiscoverModels}
@@ -226,60 +244,36 @@ function Home(props: Props): JSX.Element {
               />
             </div>
 
-
             {recents.length > 0 && onOpenSession && (
-              <section aria-label="Recent sessions" className="w-full self-center">
-                <button
-                  type="button"
-                  onClick={() => setRecentsOpen((value) => !value)}
-                  aria-expanded={recentsOpen}
-                  className="flex min-h-8 w-full min-w-0 items-center gap-3 rounded-md px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <HugeiconsIcon icon={Message01Icon} size={15} strokeWidth={1.5} className="shrink-0 text-foreground-subtlest" aria-hidden />
-                  <span className="shrink-0 text-ui-sm text-foreground-subtlest">Recent</span>
-                  <span className="min-w-0 flex-1 truncate text-ui-sm font-medium text-foreground">
-                    {recents[0].title || recents[0].preview || `${recents[0].messageCount} messages`}
-                  </span>
-                  <ChevronDown
-                    size={14}
-                    className={cn('shrink-0 text-foreground-subtlest transition-transform duration-[var(--duration-fast)]', recentsOpen && 'rotate-180')}
-                    aria-hidden
-                  />
-                </button>
-                <AnimatePresence initial={false}>
-                  {recentsOpen && (
-                    <motion.ul
-                      key="recent-list"
-                      variants={disclosure}
-                      initial="initial"
-                      animate="animate"
-                      exit="exit"
-                      className="m-0 list-none overflow-hidden p-0"
-                    >
-                      {recents.map((session) => (
-                        <li key={session.id}>
-                          <button
-                            type="button"
-                            onClick={() => onOpenSession(session.id)}
-                            title={session.cwd}
-                            className="group flex min-h-8 w-full min-w-0 items-center gap-3 rounded-md px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            <ProjectAvatar cwd={session.cwd} size={16} />
-                            <span className="min-w-0 flex-1 truncate text-ui-sm text-foreground-subtle group-hover:text-foreground">
-                              {session.title || session.preview || `${session.messageCount} messages`}
-                            </span>
-                            <span className="hidden max-w-36 shrink-0 truncate text-ui-xs text-foreground-subtlest sm:block">
-                              {session.cwd.split(/[\\/]/).pop()}
-                            </span>
-                            <span className="w-12 shrink-0 text-right text-ui-xs text-foreground-subtlest">
-                              {relTime(session.modified)}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </motion.ul>
-                  )}
-                </AnimatePresence>
+              <section aria-label="Recent sessions" className="home-recents mt-5 w-full">
+                <div className="home-recents-heading flex w-full items-center gap-3 px-1">
+                  <span className="h-px flex-1 bg-[var(--glass-border)]" aria-hidden="true" />
+                  <span className="shrink-0 text-ui-xs font-medium text-foreground-subtle">Recent</span>
+                  <span className="h-px flex-1 bg-[var(--glass-border)]" aria-hidden="true" />
+                </div>
+                <ul className="home-recent-list m-0 mt-1.5 flex w-full list-none flex-col gap-0.5 p-0">
+                  {recents.map((session) => (
+                    <li key={session.id}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenSession(session.id)}
+                        title={session.cwd}
+                        className="home-recent-row group flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <ProjectAvatar cwd={session.cwd} size={16} />
+                        <span className="min-w-0 flex-1 truncate text-ui-sm text-foreground-subtle transition-colors group-hover:text-foreground">
+                          {session.title || session.preview || `${session.messageCount} messages`}
+                        </span>
+                        <span className="hidden max-w-32 shrink-0 truncate text-ui-xs text-foreground-subtlest sm:block">
+                          {session.cwd.split(/[\\/]/).pop()}
+                        </span>
+                        <span className="w-10 shrink-0 text-right text-ui-xs tabular-nums text-foreground-subtlest">
+                          {relTime(session.modified)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
           </div>

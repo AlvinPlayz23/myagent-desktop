@@ -64,7 +64,7 @@ export function SettingsSection({
         <SettingsSectionLabel className="min-w-0 flex-1">{title}</SettingsSectionLabel>
         {headerAction && <div className="flex shrink-0 items-center justify-end">{headerAction}</div>}
       </div>
-      <div className="overflow-hidden rounded-xl border border-border/70 bg-popover shadow-xs">
+      <div className="settings-card overflow-hidden rounded-xl border border-border/70 bg-popover shadow-xs">
         <div className="divide-y divide-border/60">{children}</div>
       </div>
     </section>

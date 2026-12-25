@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { AiBrain01, Archive01, ArchiveRestore, Cancel01, InformationCircle, Keyboard01, LayoutAlignLeft, Message01, PaintBoard, Search01 } from './ui/icons'
 import type { ConnState } from '../state'
-import { THEMES, INTERFACE_FONTS, normalizeAppName, normalizeFontSize, type ThemeId, type Preferences, type ThemePreference, type MessageSize, type UserMessageVariant, type InterfaceFont, type ToolActivityDisplay, type ModelSelectorVariant, type ComposerVariant, type EffortSelectorVariant, type SidebarVariant, type NavigationMode, type RunIndicatorStyle, type SidebarRunColor, type OrbVariant, ORB_VARIANTS } from '../preferences'
+import { THEMES, INTERFACE_FONTS, normalizeAppName, normalizeAssistantFontSize, normalizeFontSize, type ThemeId, type Preferences, type ThemePreference, type MessageSize, type UserMessageVariant, type InterfaceFont, type ToolActivityDisplay, type ModelSelectorVariant, type ComposerVariant, type EffortSelectorVariant, type SidebarVariant, type NavigationMode, type RunIndicatorStyle, type SidebarRunColor, type OrbVariant, ORB_VARIANTS } from '../preferences'
 import type { ProviderInput, ProvidersInfo, SessionMeta } from '../../../shared/protocol'
 import { cn } from '../util'
 import { Switch } from './ui/switch'
@@ -55,8 +55,8 @@ const sizes: Array<{ value: MessageSize; title: string }> = [
 ]
 
 const userMessageVariants: Array<{ value: UserMessageVariant; title: string }> = [
-  { value: 'centered', title: 'Centered' },
-  { value: 'legacy', title: 'Right side' }
+  { value: 'legacy', title: 'Right side' },
+  { value: 'centered', title: 'Centered' }
 ]
 
 const toolDisplays: Array<{ value: ToolActivityDisplay; title: string }> = [
@@ -304,10 +304,11 @@ function searchEntry(
 }
 
 const settingsSearchIndex: SettingsSearchEntry[] = [
-  searchEntry('appearance', 'Appearance', 'Appearance', 'Customize theme, font, window transparency, and desktop presentation.'),
+  searchEntry('appearance', 'Appearance', 'Appearance', 'Customize theme, font, glass effects, window transparency, and desktop presentation.'),
   searchEntry('appearance', 'Mode', 'Light or dark', 'Choose between system, dark, and light appearance.', themes),
   searchEntry('appearance', 'Color theme', 'Palette', 'Choose the interface color palette.', themeOptions),
   searchEntry('appearance', 'Interface font', 'Font', 'Choose the interface typeface.', fontOptions, ['Typography', 'Typeface', 'Font family']),
+  searchEntry('appearance', 'Window & Interface', 'Glass effects', 'Use frosted translucent panels, backdrop blur, and soft glass highlights. Turn this off for flat, opaque surfaces.', undefined, ['Glassy effect', 'Glass effect', 'Blur', 'Frosted', 'Translucent', 'Effects']),
   searchEntry('appearance', 'Window & Interface', 'Desktop transparency', 'Show the desktop material through the app window. Turn this off for a solid, lower-compositing surface.'),
   searchEntry('appearance', 'Window & Interface', 'Window transparency', 'Adjust desktop backdrop blending intensity for acrylic and mica materials.', undefined, ['Solid', 'Clear', '0%', '100%']),
   searchEntry('appearance', 'Window & Interface', 'Reduce motion', 'Minimize UI animations, blurs, and transitional effects.'),
@@ -320,8 +321,9 @@ const settingsSearchIndex: SettingsSearchEntry[] = [
   searchEntry('sidebar', 'Running indicator', 'Indicator style', 'Choose how running sessions are marked in the sidebar and tabs.', indicatorOptions),
   searchEntry('sidebar', 'Running indicator color', 'Sidebar color', 'Choose the color for running session indicators in both the sidebar and tabs.', sidebarRunColorOptions),
 
-  searchEntry('chat', 'Chat', 'Chat', 'Configure message density, tool activity visualization, and input behavior.'),
+  searchEntry('chat', 'Chat', 'Chat', 'Configure message density, assistant text size, tool activity visualization, and input behavior.'),
   searchEntry('chat', 'Message density', 'Message density', 'Choose how tightly chat messages are spaced.', sizes),
+  searchEntry('chat', 'Assistant messages', 'Final message size', 'Choose the text size for the assistant’s final response.', undefined, ['Font size', 'Text size', 'Assistant', 'Final message', 'Final answer', 'Response', 'Typography']),
   searchEntry('chat', 'User messages', 'User messages', 'Choose how your messages appear in the transcript.', userMessageVariants),
   searchEntry('chat', 'Tool execution cards', 'Tool execution cards', 'Choose how tool activity is displayed in the chat stream.', toolDisplays),
   searchEntry('chat', 'Composer layout', 'Composer layout', 'Choose where model and permission controls live around the composer.', composerVariants),
@@ -604,7 +606,7 @@ export default function Settings({
           >
             {section === 'appearance' && (
               <>
-                <SettingsHeader title="Appearance" description="Customize theme, font, window transparency, and desktop presentation." />
+                <SettingsHeader title="Appearance" description="Customize theme, font, glass effects, window transparency, and desktop presentation." />
 
                 <SettingsSection title="Mode">
                   <SelectRow
@@ -634,6 +636,13 @@ export default function Settings({
                 </SettingsSection>
 
                 <SettingsSection title="Window & Interface">
+                  <ToggleRow
+                    checked={preferences.glassEffect}
+                    title="Glass effects"
+                    detail="Use frosted translucent panels, backdrop blur, and soft glass highlights. Turn this off for flat, opaque surfaces."
+                    onChange={(glassEffect) => onChange({ glassEffect })}
+                  />
+
                   <ToggleRow
                     checked={preferences.transparencyEnabled}
                     title="Desktop transparency"
@@ -793,7 +802,7 @@ export default function Settings({
 
             {section === 'chat' && (
               <>
-                <SettingsHeader title="Chat" description="Configure message density, tool activity visualization, and input behavior." />
+                <SettingsHeader title="Chat" description="Configure message density, assistant text size, tool activity visualization, and input behavior." />
 
                 <SettingsSection title="Message density">
                   <SelectRow
@@ -801,6 +810,32 @@ export default function Settings({
                     options={sizes}
                     current={preferences.messageSize}
                     onSelect={(messageSize) => onChange({ messageSize })}
+                  />
+                </SettingsSection>
+
+                <SettingsSection title="Assistant messages">
+                  <SettingsRow
+                    title="Final message size"
+                    description="Text size for the assistant’s final response."
+                    control={
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-ui-2xs font-medium text-foreground-subtlest">Small</span>
+                        <input
+                          aria-label="Assistant final message size"
+                          type="range"
+                          min="12"
+                          max="18"
+                          step="0.5"
+                          value={preferences.assistantFontSize}
+                          onChange={(event) => onChange({ assistantFontSize: normalizeAssistantFontSize(Number(event.target.value)) })}
+                          className="transparency-slider w-32 shrink-0 sm:w-36"
+                        />
+                        <span className="text-ui-2xs font-medium text-foreground-subtlest">Large</span>
+                        <output className="w-10 text-right font-mono text-ui-xs tabular-nums text-muted-foreground">
+                          {preferences.assistantFontSize}px
+                        </output>
+                      </div>
+                    }
                   />
                 </SettingsSection>
 

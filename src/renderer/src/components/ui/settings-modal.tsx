@@ -143,14 +143,14 @@ export function SettingsModal({
           // overflow-CLIP, not hidden: hidden boxes are still programmatically
           // scrollable, so focusing a control clipped by the inner scroller made
           // the browser scroll-reveal it through the panel too.
-          "overflow-clip rounded-xl border border-border bg-background text-foreground shadow-[var(--shadow-pop)] outline-none",
+          "settings-panel overflow-clip rounded-xl border border-border bg-background text-foreground shadow-[var(--shadow-pop)] outline-none",
           "transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
           visible ? "opacity-100" : "opacity-0",
           className,
         )}
       >
         {/* Nav rail — the same group/item recipe as the app's menus. */}
-        <div className="flex w-14 shrink-0 flex-col gap-2 overflow-y-auto border-e border-border bg-shell p-2 sm:w-52">
+        <div className="settings-rail flex w-14 shrink-0 flex-col gap-2 overflow-y-auto border-e border-border bg-shell p-2 sm:w-52">
           <div className="flex h-7 shrink-0 items-center pl-2">
             <h2 className="hidden text-ui-base font-semibold text-foreground sm:block">Settings</h2>
           </div>

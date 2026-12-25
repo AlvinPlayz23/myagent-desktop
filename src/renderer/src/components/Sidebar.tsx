@@ -49,6 +49,8 @@ interface Props {
   onToggle(): void
   settingsOpen: boolean
   onSettings(): void
+  onHelp?(): void
+  appName?: string
   archivedSessionIds: Set<string>
   onRename(id: string, currentTitle: string): void
   onArchive(id: string): void
@@ -81,6 +83,8 @@ function Sidebar({
   onToggle,
   settingsOpen,
   onSettings,
+  onHelp,
+  appName,
   archivedSessionIds,
   onRename,
   onArchive,
@@ -114,10 +118,17 @@ function Sidebar({
   const projectMenuRef = useRef<HTMLDivElement>(null)
   const branchRequests = useRef(new Set<string>())
   const firstRender = useRef(true)
+  const innerRef = useRef<HTMLDivElement>(null)
 
-  // Suppress full-width row hover fills while the panel width animates: a
-  // `w-full` highlight resolves against the pre-transition width and is seen
-  // shrinking with the panel.
+  // Keep the fixed-width panel out of the tab order and pointer events while
+  // the outer rail is collapsed. The panel stays mounted so its fade/slide can
+  // run instead of unmounting the instant the toggle is pressed.
+  useEffect(() => {
+    innerRef.current?.toggleAttribute('inert', collapsed)
+  }, [collapsed])
+
+  // Suppress row hover fills while the rail animates; the fixed-width inner
+  // panel keeps row geometry stable throughout the width tween.
   useLayoutEffect(() => {
     if (firstRender.current) {
       firstRender.current = false
@@ -432,10 +443,10 @@ function Sidebar({
               exit={{ opacity: 0 }}
               transition={BLOOM_FAST}
               className={cn(
-                'group relative flex w-full min-h-[30px] items-center gap-2 rounded-md px-2 py-1 text-left outline-none',
+                'session-item group relative flex w-full min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-left outline-none',
                 'transition-[background-color] duration-[var(--duration-instant)]',
                 'focus-visible:ring-2 focus-visible:ring-ring',
-                active ? 'bg-selected' : 'hover:bg-hover active:bg-selected',
+                active && 'active',
                 held && !active && 'bg-hover',
                 muted && 'opacity-70 hover:opacity-100'
               )}
@@ -469,7 +480,7 @@ function Sidebar({
                 so it keeps a fixed size instead of following the ui scale. */}
             <span
               className={cn(
-                'min-w-0 flex-1 truncate text-[13px] leading-[17px]', // design:allow
+                'session-title min-w-0 flex-1 truncate text-ui-sm leading-[17px]',
                 active ? 'font-medium text-foreground' : 'text-foreground/85'
               )}
             >
@@ -508,9 +519,9 @@ function Sidebar({
           <>
           <button
             className={cn(
-              'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left outline-none transition-colors',
+              'session-item flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left outline-none transition-colors',
               'focus-visible:ring-2 focus-visible:ring-ring',
-              active ? 'bg-selected' : 'hover:bg-hover',
+              active && 'active',
               held && 'bg-hover'
             )}
             onClick={() => onOpen(session.id)}
@@ -557,7 +568,7 @@ function Sidebar({
         render={
           <button
             className={cn(
-              'grid size-7 shrink-0 place-items-center rounded-md outline-none transition-colors',
+              'sidebar-icon-btn grid size-7 shrink-0 place-items-center rounded-[10px] outline-none transition-colors',
               'focus-visible:ring-2 focus-visible:ring-ring',
               selected ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-hover hover:text-foreground'
             )}
@@ -577,32 +588,24 @@ function Sidebar({
   return (
     <TooltipProvider>
       <aside
-        className={cn(
-          // One speed both ways: the collapse used to start 80ms late while the
-          // expand ran slower and overshot past the panel's own width, which read
-          // as the sidebar bouncing. toggleSidebar masks the repaint meanwhile.
-          'app-sidebar flex shrink-0 flex-col overflow-hidden transition-[width]',
-          collapsed
-            ? 'w-0 duration-[160ms] ease-[var(--ease-smooth-out)]'
-            : 'w-[264px] border-r border-border-seam duration-[180ms] ease-[var(--ease-smooth-out)]'
-        )}
+        data-collapsed={collapsed ? 'true' : 'false'}
+        aria-hidden={collapsed || undefined}
+        className="app-sidebar flex shrink-0 flex-col overflow-hidden"
       >
-        <div
-          className="drag-region flex h-9 shrink-0 items-center justify-end px-2"
-          onDoubleClick={() => window.myagent.toggleMaximizeWindow().catch(() => {})}
-        >
-          {!collapsed && (
-            <div className="no-drag flex items-center gap-0.5" onDoubleClick={(event) => event.stopPropagation()}>
-              <AnimatePresence initial={false}>
-                {searchOpen && (
+        <div ref={innerRef} className="sidebar-inner flex h-full w-[248px] shrink-0 flex-col">
+        <div className="drag-region sidebar-header flex h-[52px] shrink-0 items-center justify-between gap-2 pl-4 pr-2.5">
+            <div className="no-drag flex min-w-0 flex-1 items-center gap-1" onDoubleClick={(event) => event.stopPropagation()}>
+              <AnimatePresence initial={false} mode="popLayout">
+                {searchOpen ? (
                   <motion.div
                     key="session-search"
-                    initial={{ width: 0, opacity: 0 }}
-                    animate={{ width: 186, opacity: 1 }}
-                    exit={{ width: 0, opacity: 0 }}
-                    transition={{ width: { duration: 0.18, ease: EASE_OUT }, opacity: { duration: 0.12 } }}
-                    className="flex h-7 min-w-0 shrink-0 items-center gap-2 overflow-hidden rounded-lg border border-border/70 bg-muted/50 px-2.5"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.12, ease: 'easeOut' }}
+                    className="sidebar-search flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2"
                   >
+                    <Search01 size={14} strokeWidth={1.8} className="shrink-0 text-muted-foreground" />
                     <input
                       ref={searchInputRef}
                       value={searchQuery}
@@ -612,29 +615,40 @@ function Sidebar({
                       }}
                       placeholder="Search sessions…"
                       aria-label="Search sessions"
-                      className="h-7 min-w-0 flex-1 bg-transparent text-ui-sm text-foreground outline-none placeholder:text-foreground-subtlest"
+                      className="h-8 min-w-0 flex-1 bg-transparent text-ui-sm text-foreground outline-none placeholder:text-foreground-subtlest"
                     />
                   </motion.div>
+                ) : (
+                  <motion.span
+                    key="wordmark"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.12, ease: 'easeOut' }}
+                    className="wordmark min-w-0 truncate select-none text-foreground"
+                    title={appName ?? 'myagent'}
+                  >
+                    {appName ?? 'myagent'}
+                  </motion.span>
                 )}
               </AnimatePresence>
-              {stripButton('search', <Search01 size={15} strokeWidth={1.8} />, 'Search sessions', toggleSearch, searchOpen)}
-              {stripButton('collapse', <LayoutAlignLeft size={16} strokeWidth={1.8} />, 'Collapse sidebar', onToggle)}
+              <div className="ml-auto flex shrink-0 items-center gap-0.5">
+                {stripButton('search', <Search01 size={15} strokeWidth={1.8} />, 'Search sessions', toggleSearch, searchOpen)}
+                {stripButton('collapse', <LayoutAlignLeft size={16} strokeWidth={1.8} />, 'Collapse sidebar', onToggle)}
+              </div>
             </div>
-          )}
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2">
-          {/* Header. Expanded it is the new-session action. Collapsed, the
-              whole sidebar is gone: only the expand button in the top strip is
-              left. */}
-          {!collapsed && (
-            <div className={cn('flex shrink-0 items-center gap-1', isGrouped ? 'h-[52px]' : 'pb-1')}>
+          {/* Header. Expanded it is the new-session action; the whole inner
+              panel fades away when the rail collapses. */}
+            <div className={cn('flex shrink-0 items-center gap-1', isGrouped ? 'h-[52px]' : 'pb-0.5')}>
               {isGrouped ? (
                 <button
                   className={cn(
-                    'flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-ui-caption font-medium outline-none',
+                    'nav-item flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2.5 text-left text-ui-caption font-medium text-foreground outline-none',
                     'focus-visible:ring-2 focus-visible:ring-ring',
-                    !settling && 'transition-colors hover:bg-hover'
+                    !settling && 'transition-colors'
                   )}
                   title={knownProjects.length > 0 ? 'New session' : 'Add a project first'}
                   onClick={() => {
@@ -642,39 +656,39 @@ function Sidebar({
                     else onAddProject()
                   }}
                 >
-                  <CirclePlus size={18} />
+                  <CirclePlus size={17} />
                   <span className="min-w-0 flex-1 truncate text-foreground">New session</span>
                 </button>
               ) : (
-                <div className="flex h-7 w-full items-center justify-between gap-2 px-0.5">
+                <div className="flex h-9 w-full items-center justify-between gap-2">
                   <button
                     className={cn(
-                      'flex h-7 min-w-0 items-center gap-2 rounded-md px-2 text-left outline-none',
+                      'nav-item flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2.5 text-left outline-none',
                       'focus-visible:ring-2 focus-visible:ring-ring',
-                      !settling && 'transition-colors hover:bg-hover'
+                      !settling && 'transition-colors'
                     )}
+                    title={knownProjects.length > 0 ? 'New session' : 'Add a project'}
                     onClick={newSessionAction}
                   >
-                    <CirclePlus size={18} />
-                    <span className="min-w-0 truncate text-ui-caption font-medium text-foreground">
+                    <CirclePlus size={17} />
+                    <span className="min-w-0 flex-1 truncate text-ui-caption font-medium text-foreground">
                       {knownProjects.length > 0 ? 'New session' : 'Add project'}
                     </span>
+                    {knownProjects.length > 0 && (
+                      <span className="shrink-0 pr-0.5 text-ui-xs text-foreground-subtlest">{formatCombo('mod+n')}</span>
+                    )}
                   </button>
-                  {knownProjects.length > 0 && (
-                    <span className="shrink-0 pr-2 text-ui-xs text-foreground-subtlest">{formatCombo('mod+n')}</span>
-                  )}
                 </div>
               )}
             </div>
-          )}
 
-          {!collapsed && !isGrouped && (
-            <div className="shrink-0 px-0.5 pb-1 pt-2">
+          {!isGrouped && (
+            <div className="shrink-0 px-2 pb-1 pt-1">
               <div className="flex items-center gap-2">
             <button
               ref={projectButtonRef}
               className={cn(
-                'flex h-6 max-w-full self-start items-center gap-1.5 rounded-md px-2 text-left outline-none',
+                'sidebar-project flex h-7 max-w-full self-start items-center gap-1.5 rounded-lg px-2 text-left outline-none',
                 'focus-visible:ring-2 focus-visible:ring-ring',
                 !settling && 'transition-colors',
                 projectMenuOpen ? 'bg-selected' : !settling && 'hover:bg-hover'
@@ -698,15 +712,21 @@ function Sidebar({
                 )}
               />
             </button>
-                <span className="ml-auto shrink-0 rounded-md bg-hover px-1.5 text-ui-xs tabular-nums text-muted-foreground">
+                <span className="ml-auto shrink-0 rounded-full bg-[var(--glass-pill)] px-1.5 py-px text-ui-xs tabular-nums text-muted-foreground">
                   {visibleSessions.length + runningSessions.length + pinnedSessions.length}
                 </span>
               </div>
             </div>
           )}
 
-          {!collapsed && !isGrouped && pinnedSessions.length > 0 && (
-            <div className="w-[248px] shrink-0 space-y-px pb-1">
+          {!isGrouped && (
+            <div className="sidebar-section-title shrink-0 px-2.5 pb-1.5 pt-2 text-ui-sm font-medium text-foreground-subtle">
+              Sessions
+            </div>
+          )}
+
+          {!isGrouped && pinnedSessions.length > 0 && (
+            <div className="w-full shrink-0 space-y-px pb-1">
               <AnimatePresence initial={false}>{pinnedSessions.map((session) => sessionRow(session))}</AnimatePresence>
             </div>
           )}
@@ -716,10 +736,10 @@ function Sidebar({
               rows are identical to every other row, they just come first, and
               the group collapses away entirely when the last run finishes. */}
           <AnimatePresence initial={false}>
-            {!collapsed && !isGrouped && runningSessions.length > 0 && (
+            {!isGrouped && runningSessions.length > 0 && (
               <motion.div
                 key="running-sessions"
-                className="w-[248px] shrink-0 space-y-px overflow-hidden pt-1 pb-1.5"
+                className="w-full shrink-0 space-y-px overflow-hidden pb-1.5 pt-0.5"
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
@@ -747,13 +767,11 @@ function Sidebar({
             )}
           >
             {/* Everything below the header is expanded-only, under one fade that
-                clears before the width animates. The pinned width keeps rows from
-                re-wrapping frame by frame as the panel narrows. */}
-            <AnimatePresence initial={false}>
-            {!collapsed && (
+                clears before the width animates. The inner panel is pinned to
+                the rail's full width, so rows never re-wrap mid-tween. */}
               <motion.div
                 key="expanded"
-                className="w-[248px] shrink-0 pb-2"
+                className="w-full shrink-0 pb-2"
                 initial={{ opacity: 0 }}
                 animate={{
                   opacity: 1,
@@ -1021,22 +1039,17 @@ function Sidebar({
                   </div>
                 )}
               </motion.div>
-            )}
-            </AnimatePresence>
           </div>
         </div>
 
-        {/* Footer: settings only, and expanded-only — collapsed the sidebar is
-            nothing but the expand button in the top strip. */}
-        {!collapsed && (
-          <div className="shrink-0 px-2 pb-2 pt-1">
-            <div className="mb-1 h-px bg-border/50" />
+        {/* Footer: settings only; the inner panel fades out when collapsed. */}
+          <div className="sidebar-footer flex shrink-0 items-center justify-between gap-2 px-3 py-2.5">
             <button
               className={cn(
-                'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-ui-sm font-medium outline-none',
+                'sidebar-footer-link flex h-8 min-w-0 items-center gap-2 rounded-lg px-1.5 text-left text-ui-sm font-medium outline-none',
                 'focus-visible:ring-2 focus-visible:ring-ring',
-                settingsOpen ? 'bg-selected text-foreground' : 'text-muted-foreground',
-                !settingsOpen && !settling && 'transition-colors hover:bg-hover hover:text-foreground active:bg-selected'
+                settingsOpen ? 'bg-selected text-foreground' : 'text-foreground',
+                !settingsOpen && !settling && 'transition-colors'
               )}
               title="Settings"
               aria-label="Settings"
@@ -1045,8 +1058,18 @@ function Sidebar({
               <Settings01 size={15} strokeWidth={1.8} />
               <span className="whitespace-nowrap">Settings</span>
             </button>
+            {onHelp && (
+              <button
+                type="button"
+                className="sidebar-footer-pill h-7 shrink-0 rounded-full px-2.5 text-ui-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
+                title={`Keyboard shortcuts (${formatCombo('mod+/')})`}
+                onClick={onHelp}
+              >
+                Shortcuts
+              </button>
+            )}
           </div>
-        )}
+        </div>
       </aside>
 
       {/* Project picker. Fixed-positioned so the sidebar's collapse clip cannot
@@ -1060,7 +1083,7 @@ function Sidebar({
             animate="animate"
             exit="exit"
             transition={BLOOM_FAST}
-            className="fixed z-[60] w-[252px] origin-top-left overflow-hidden rounded-lg border border-popover-border bg-menu shadow-[var(--shadow-pop)]"
+            className="glass-menu fixed z-[60] w-[252px] origin-top-left overflow-hidden rounded-2xl border border-popover-border bg-menu p-1.5 shadow-[var(--shadow-pop)]"
             style={{
               left: projectButtonRef.current?.getBoundingClientRect().left ?? 12,
               top: (projectButtonRef.current?.getBoundingClientRect().bottom ?? 80) + 6

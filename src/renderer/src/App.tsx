@@ -2,14 +2,14 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, us
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { bloomPanel } from './motion'
 import { api, ApiError } from './api'
-import { activeChat, contentMatches, contentText, initialState, loadHistory, newChat, reducer, type ChatState } from './state'
+import { activeChat, contentText, initialState, loadHistory, newChat, reducer, type ChatState } from './state'
 import { createStreamCoalescer, type StreamCoalescer } from './streamCoalescer'
 import { baseName, cn } from './util'
 import { startChromeAnimation } from './chromeAnimation'
 import Sidebar from './components/Sidebar'
 import Chat from './components/Chat'
 import ChatErrorBoundary from './components/ChatErrorBoundary'
-import Composer from './components/Composer'
+import Composer, { type QueuedFollowUpItem } from './components/Composer'
 import StatusBar from './components/StatusBar'
 import Home from './components/Home'
 import TopBar from './components/TopBar'
@@ -27,7 +27,7 @@ import RightDock, { type DockTab } from './components/RightDock'
 import { FileNavigationProvider } from './fileNavigation'
 import { useDiffStats } from './hooks/use-diff-stats'
 import { subagentTaskIndex, subagentTaskList, revealSubagentInTranscript, type SubagentTask } from './subagents'
-import { applyTheme, applyFontSize, applyInterfaceFont, loadPreferences, normalizeAppName, normalizeTransparency, runIndicatorColorValue, savePreferences, type Preferences } from './preferences'
+import { applyTheme, applyGlassEffect, applyFontSize, applyAssistantFontSize, applyInterfaceFont, loadPreferences, normalizeAppName, normalizeTransparency, runIndicatorColorValue, savePreferences, type Preferences } from './preferences'
 import { toastManager } from './components/ui/toast'
 import { loadSessionPreferences, saveSessionPreferences, type SessionPreferences } from './sessionPreferences'
 // debug-panel: see debug-panel/README.md for what this is and how to remove it
@@ -73,7 +73,7 @@ interface FileTab {
 
 const NO_SUBAGENTS: SubagentTask[] = []
 const NO_CWDS: string[] = []
-const NO_LABELS: string[] = []
+const NO_QUEUED: QueuedFollowUpItem[] = []
 
 export default function App(): JSX.Element {
   const [state, dispatch] = useReducer(reducer, initialState)
@@ -98,6 +98,18 @@ export default function App(): JSX.Element {
   // titlebar tab strip with the full-page sessions browser behind a button.
   const tabMode = preferences.navigationMode === 'tabs'
   const [queuedFollowUps, setQueuedFollowUps] = useState<{ id: string; sessionId: string; content: ContentBlock[]; label: string }[]>([])
+  // Read inside the stable push listener and composer callbacks, which outlive
+  // the render that created them. The ref is updated together with the state
+  // so a `done` push that lands before the next render still sees the queue.
+  const queuedFollowUpsRef = useRef(queuedFollowUps)
+  const updateQueuedFollowUps = useCallback(
+    (updater: (current: { id: string; sessionId: string; content: ContentBlock[]; label: string }[]) => { id: string; sessionId: string; content: ContentBlock[]; label: string }[]) => {
+      const next = updater(queuedFollowUpsRef.current)
+      queuedFollowUpsRef.current = next
+      setQueuedFollowUps(next)
+    },
+    []
+  )
   const [homeNotice, setHomeNotice] = useState<string | null>(null)
   const [sessionPreferences, setSessionPreferences] = useState<SessionPreferences>(loadSessionPreferences)
   const [modal, setModal] = useState<'help' | 'tools' | null>(null)
@@ -156,7 +168,9 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     applyTheme(preferences.theme, preferences.themeId)
+    applyGlassEffect(preferences.glassEffect)
     applyFontSize(preferences.interfaceFontSize)
+    applyAssistantFontSize(preferences.assistantFontSize)
     applyInterfaceFont(preferences.interfaceFont)
     savePreferences(preferences)
     const query = window.matchMedia('(prefers-color-scheme: dark)')
@@ -327,26 +341,34 @@ export default function App(): JSX.Element {
             break
           }
           case 'event':
-            if (push.event.type === 'message_end' && push.event.message?.role === 'user') {
-              setQueuedFollowUps((current) => {
-                const index = current.findIndex(
-                  (pending) => pending.sessionId === push.sessionId && contentMatches(pending.content, push.event.message!.content)
-                )
-                const next = index < 0 ? current : current.filter((_, itemIndex) => itemIndex !== index)
-                return next
-              })
-            }
             coalescer.push(push.sessionId, push.event)
             break
-          case 'done':
-            setQueuedFollowUps((current) => current.filter((pending) => pending.sessionId !== push.sessionId))
+          case 'done': {
             coalescer.drop(push.sessionId)
+            // Follow-ups are held in the renderer so they can be edited, removed
+            // or sent now. They are not in the transcript until sent. When a
+            // run settles cleanly, the next one becomes the next prompt.
+            const pending = queuedFollowUpsRef.current.find((item) => item.sessionId === push.sessionId)
+            if (pending && !push.error && !stoppedSessions.current.has(push.sessionId)) {
+              updateQueuedFollowUps((current) => current.filter((item) => item.id !== pending.id))
+              // Show the bubble only now that this message is actually sent.
+              dispatch({ type: 'localUser', sessionId: push.sessionId, localId: pending.id, content: pending.content })
+              api.prompt(push.sessionId, pending.content).catch((err) => {
+                updateQueuedFollowUps((current) => current.filter((item) => item.sessionId !== push.sessionId))
+                dispatch({ type: 'rollbackLocalUser', sessionId: push.sessionId, localId: pending.id })
+                dispatch({ type: 'done', sessionId: push.sessionId, error: err instanceof Error ? err.message : String(err) })
+                refreshSessions()
+              })
+              break
+            }
+            updateQueuedFollowUps((current) => current.filter((item) => item.sessionId !== push.sessionId))
             // Announce before the state update: `chats` still holds this run's
             // last model and cwd, and the session list still has its title.
             if (chats.current[push.sessionId]) announceSettled(push.sessionId, push.error)
             dispatch({ type: 'done', sessionId: push.sessionId, error: push.error })
             refreshSessions()
             break
+          }
         }
       }
     })
@@ -515,7 +537,7 @@ export default function App(): JSX.Element {
     }
   }, [dockActive, fileTabs, gitOpen, subagentsOpen])
   const toggleGit = useCallback(() => {
-    startChromeAnimation(200)
+    startChromeAnimation(240)
     if (gitOpen && dockActive === 'git') {
       closeGit()
       return
@@ -524,7 +546,7 @@ export default function App(): JSX.Element {
     setDockActive('git')
   }, [gitOpen, dockActive, closeGit])
   const toggleSubagents = useCallback(() => {
-    startChromeAnimation(200)
+    startChromeAnimation(240)
     if (subagentsOpen && dockActive === 'subagents') {
       closeSubagents()
       return
@@ -534,7 +556,7 @@ export default function App(): JSX.Element {
     setDockActive('subagents')
   }, [subagentsOpen, dockActive, closeSubagents])
   const toggleFiles = useCallback(() => {
-    startChromeAnimation(200)
+    startChromeAnimation(240)
     if (filesOpen && dockActive === 'files') {
       closeFiles()
       return
@@ -606,26 +628,31 @@ export default function App(): JSX.Element {
       const imageCount = content.filter((block) => block.type === 'image').length
       const label = text || `${imageCount} image${imageCount === 1 ? '' : 's'} attached`
       let queued = false
-      dispatch({ type: 'localUser', sessionId, localId, content })
       try {
-        if (chat.running) {
+        // `awaitingStart` covers the short window after a prompt is sent but
+        // before the server emits `agent_start`: a second message in that
+        // window must steer the starting run, not send a second prompt.
+        if (chat.running || chat.awaitingStart) {
           if (queue) {
-            // Render the queued message before the RPC can emit its echoed
-            // message_end event. This preserves ordering and gives the user
-            // immediate confirmation that the follow-up was accepted.
+            // Hold the follow-up in the renderer so it can be edited, removed,
+            // or sent now. It stays out of the transcript (only the queue pill
+            // and card show it) until it is actually sent. The run's `done`
+            // push starts the next queued item.
             queued = true
-            setQueuedFollowUps((current) => [...current, { id: localId, sessionId, content, label }])
-            await api.followUp(sessionId, content)
+            updateQueuedFollowUps((current) => [...current, { id: localId, sessionId, content, label }])
           } else {
+            dispatch({ type: 'localUser', sessionId, localId, content })
             await api.steer(sessionId, content)
           }
         } else {
+          dispatch({ type: 'localUser', sessionId, localId, content })
           await api.prompt(sessionId, content)
         }
       } catch (err) {
-        dispatch({ type: 'rollbackLocalUser', sessionId, localId })
         if (queued) {
-          setQueuedFollowUps((current) => current.filter((pending) => pending.id !== localId))
+          updateQueuedFollowUps((current) => current.filter((pending) => pending.id !== localId))
+        } else {
+          dispatch({ type: 'rollbackLocalUser', sessionId, localId })
         }
         dispatch({
           type: 'chatNotice',
@@ -635,7 +662,7 @@ export default function App(): JSX.Element {
         throw err
       }
     },
-    []
+    [updateQueuedFollowUps]
   )
 
   const stop = useCallback(() => {
@@ -644,6 +671,43 @@ export default function App(): JSX.Element {
     stoppedSessions.current.add(chat.sessionId)
     api.abort(chat.sessionId).catch(() => {})
   }, [])
+
+  /** Send one queued follow-up now: steer an active run, else start a prompt. */
+  const sendQueuedNow = useCallback(
+    (id: string) => {
+      const item = queuedFollowUpsRef.current.find((pending) => pending.id === id)
+      if (!item) return
+      updateQueuedFollowUps((current) => current.filter((pending) => pending.id !== id))
+      const target = chats.current[item.sessionId]
+      const busy = !!target && (target.running || target.awaitingStart)
+      const fail = (err: unknown): void => {
+        dispatch({ type: 'rollbackLocalUser', sessionId: item.sessionId, localId: item.id })
+        // Keep the message in the queue so the user can try again.
+        updateQueuedFollowUps((current) => [item, ...current])
+        dispatch({
+          type: 'chatNotice',
+          sessionId: item.sessionId,
+          text: err instanceof Error ? err.message : String(err)
+        })
+      }
+      // The bubble appears now because the message is being sent now.
+      dispatch({ type: 'localUser', sessionId: item.sessionId, localId: item.id, content: item.content })
+      if (busy) {
+        api.steer(item.sessionId, item.content).catch(fail)
+      } else {
+        api.prompt(item.sessionId, item.content).catch(fail)
+      }
+    },
+    [updateQueuedFollowUps]
+  )
+
+  /** Drop one queued follow-up. It has no transcript bubble yet. */
+  const removeQueued = useCallback(
+    (id: string) => {
+      updateQueuedFollowUps((current) => current.filter((pending) => pending.id !== id))
+    },
+    [updateQueuedFollowUps]
+  )
 
   const compact = useCallback(() => {
     const chat = chatRef.current
@@ -906,11 +970,13 @@ export default function App(): JSX.Element {
   const diffStats = useDiffStats(tabCwds, preferences.tabDiffCounts, runningKey)
   // Projections handed to memoised children. Each is rebuilt only when its
   // inputs really change, so a streaming delta leaves their identity alone.
-  const queuedFollowUpLabels = useMemo(
+  const queuedFollowUpItems = useMemo(
     () =>
       chat
-        ? queuedFollowUps.filter((pending) => pending.sessionId === chat.sessionId).map((pending) => pending.label)
-        : NO_LABELS,
+        ? queuedFollowUps
+            .filter((pending) => pending.sessionId === chat.sessionId)
+            .map(({ id, label, content }): QueuedFollowUpItem => ({ id, label, content }))
+        : NO_QUEUED,
     [queuedFollowUps, chat?.sessionId]
   )
   const recentSessions = useMemo(
@@ -938,6 +1004,16 @@ export default function App(): JSX.Element {
   ]
   const dockActiveId = dockTabs.some((tab) => tab.id === dockActive) ? dockActive : dockTabs[0]?.id ?? ''
   const activeDockTab = dockTabs.find((tab) => tab.id === dockActiveId)
+  const dockOpen = dockTabs.length > 0
+  const wasDockOpen = useRef(dockOpen)
+  // Opening or closing the last right-dock tab tweens its width, which reflows
+  // the transcript and repaints the shell just like the sidebar toggle. Mask
+  // the expensive backdrop blur/grain for the length of that tween.
+  useEffect(() => {
+    if (wasDockOpen.current === dockOpen) return
+    wasDockOpen.current = dockOpen
+    startChromeAnimation(240)
+  }, [dockOpen])
 
   // Palette contents are app capabilities, not palette knowledge: every entry
   // routes to something this component already owns. Keyed on the booleans
@@ -1054,6 +1130,8 @@ export default function App(): JSX.Element {
           onToggle={toggleSidebar}
           settingsOpen={view === 'settings'}
           onSettings={toggleSettings}
+          onHelp={openHelp}
+          appName={normalizeAppName(preferences.appName)}
           archivedSessionIds={archivedSessionIds}
           onRename={renameSession}
           onArchive={archiveSession}
@@ -1066,14 +1144,13 @@ export default function App(): JSX.Element {
         />
       )}
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* The top strip is a seam-separated band of the same canvas as the
-            transcript below. No floating card, no inset gutter. */}
+        {/* Floating top bar: transparent over the canvas while a sidebar is
+            present, with a hairline seam only when the tab strip owns the
+            window chrome. The drag region and window-control clearance stay. */}
         <div
           className={cn(
-            'drag-region relative flex h-9 shrink-0 items-center gap-2 overflow-visible border-b border-border-seam bg-background pl-2',
-            // The window controls are fixed over the top-right corner, and the
-            // strip now spans the full width whether or not a side panel is
-            // open, so it always has to clear them.
+            'drag-region app-topstrip relative flex h-11 shrink-0 items-center gap-2 overflow-visible pl-2',
+            tabMode && 'border-b border-border-seam',
             'pr-[140px]'
           )}
           onDoubleClick={(e) => {
@@ -1088,28 +1165,29 @@ export default function App(): JSX.Element {
               <motion.button
                 key="expand-sidebar"
                 type="button"
-                className="no-drag absolute left-2 top-1 z-10 grid size-7 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="no-drag sidebar-icon-btn absolute left-2 top-1 z-10 grid size-7 place-items-center text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Expand sidebar"
                 title="Expand sidebar"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1, transition: { duration: 0.12, delay: 0.16 } }}
-                exit={{ opacity: 0, transition: { duration: 0.08 } }}
+                initial={{ opacity: 0, scale: 0.86 }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  transition: { duration: 0.16, delay: 0.06, ease: 'easeOut' }
+                }}
+                exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.08, ease: 'easeIn' } }}
                 onClick={toggleSidebar}
               >
                 <LayoutAlignRight size={16} strokeWidth={1.8} />
               </motion.button>
             )}
           </AnimatePresence>
-          <span
-            className={cn(
-              'flex shrink-0 select-none items-center transition-[padding] duration-150 ease-[var(--ease-smooth-out)]',
-              !tabMode && sidebarCollapsed ? 'pl-10 delay-150' : 'pl-2 delay-0'
-            )}
-          >
-            <span className="truncate text-ui-caption font-semibold tracking-tight text-foreground">
-              {normalizeAppName(preferences.appName)}
+          {tabMode && (
+            <span className="flex shrink-0 select-none items-center pl-2">
+              <span className="wordmark truncate text-foreground">
+                {normalizeAppName(preferences.appName)}
+              </span>
             </span>
-          </span>
+          )}
           {tabMode ? (
             <>
               <button
@@ -1146,8 +1224,14 @@ export default function App(): JSX.Element {
             </>
           ) : (
             // With the rail carrying navigation, the strip's remaining job is
-            // to say which session the window is showing.
-            <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
+            // to say which session the window is showing. Collapsed, the rail
+            // leaves only the expand toggle, so the trail slides clear of it.
+            <div
+              className={cn(
+                'flex min-w-0 flex-1 items-center gap-2 transition-[padding] duration-200 ease-[var(--ease-smooth-out)]',
+                sidebarCollapsed ? 'pl-10' : 'pl-1'
+              )}
+            >
               {chat && (
                 <>
                   <span className="h-4 w-px shrink-0 bg-border/70" aria-hidden />
@@ -1235,7 +1319,7 @@ export default function App(): JSX.Element {
             <ChatErrorBoundary key={chat.sessionId}>
               <Chat key={chat.sessionId} chat={chat} autoScroll={preferences.autoScroll} messageSize={preferences.messageSize} userMessageVariant={preferences.userMessageVariant} toolActivityDisplay={preferences.toolActivityDisplay} compactSummary={preferences.compactTurnSummary} workingOrb={preferences.workingOrb} onOpenSubagent={openSubagent} />
             </ChatErrorBoundary>
-            <div className="shrink-0 px-4 pb-4 pt-2 sm:px-7">
+            <div className="composer-dock shrink-0 px-4 pb-3 pt-2 sm:px-6">
               <Composer
                 running={chat.running}
                 onSend={send}
@@ -1254,7 +1338,9 @@ export default function App(): JSX.Element {
                 onSelectProject={composeIn}
                 onAddProject={addProject}
                 onRemoveProject={removeProject}
-                queuedFollowUps={queuedFollowUpLabels}
+                queuedFollowUps={queuedFollowUpItems}
+                onSendQueued={sendQueuedNow}
+                onRemoveQueued={removeQueued}
                 notice={chat.notice}
                 onDismissNotice={dismissChatNotice}
                 onCommand={handleCommand}
@@ -1306,50 +1392,49 @@ export default function App(): JSX.Element {
         />
         </div>
 
-        {dockTabs.length > 0 && (
-          <RightDock
-            tabs={dockTabs}
-            activeId={dockActiveId}
-            onActivate={setDockActive}
-            onClose={closeDockTab}
-            onAdd={addDockTab}
-          >
-            {activeDockTab?.kind === 'file' ? (
-              <FilePreview
-                key={activeDockTab.id}
-                cwd={activeDockTab.cwd ?? dockCwd ?? ''}
-                path={activeDockTab.path ?? ''}
-                name={activeDockTab.label}
-                onOpenFile={openFileTab}
+        <RightDock
+          open={dockOpen}
+          tabs={dockTabs}
+          activeId={dockActiveId}
+          onActivate={setDockActive}
+          onClose={closeDockTab}
+          onAdd={addDockTab}
+        >
+          {activeDockTab?.kind === 'file' ? (
+            <FilePreview
+              key={activeDockTab.id}
+              cwd={activeDockTab.cwd ?? dockCwd ?? ''}
+              path={activeDockTab.path ?? ''}
+              name={activeDockTab.label}
+              onOpenFile={openFileTab}
+            />
+          ) : activeDockTab?.kind === 'git' ? (
+            <Suspense fallback={<PanelFallback />}>
+              <GitPanel
+                key={chat?.cwd ?? 'none'}
+                cwd={chat?.cwd ?? null}
+                onClose={closeGit}
+                onExpand={openGitWindow}
               />
-            ) : activeDockTab?.kind === 'git' ? (
-              <Suspense fallback={<PanelFallback />}>
-                <GitPanel
-                  key={chat?.cwd ?? 'none'}
-                  cwd={chat?.cwd ?? null}
-                  onClose={closeGit}
-                  onExpand={openGitWindow}
-                />
-              </Suspense>
-            ) : activeDockTab?.kind === 'subagents' ? (
-              <SubagentPanel
-                key={chat?.sessionId ?? 'none'}
-                tasks={subagentTasks}
-                onOpen={openSubagent}
-                detailTask={subagentDetailTask}
-                detailLaunchError={subagentDetail?.launchError}
-                onBack={closeSubagentDetail}
-                onShowInConversation={showSubagentInConversation}
-              />
-            ) : activeDockTab?.kind === 'files' ? (
-              <FileTree
-                cwd={dockCwd}
-                activePath={fileTabs.find((tab) => tab.id === dockActiveId)?.path}
-                onOpenFile={openFileTab}
-              />
-            ) : null}
-          </RightDock>
-        )}
+            </Suspense>
+          ) : activeDockTab?.kind === 'subagents' ? (
+            <SubagentPanel
+              key={chat?.sessionId ?? 'none'}
+              tasks={subagentTasks}
+              onOpen={openSubagent}
+              detailTask={subagentDetailTask}
+              detailLaunchError={subagentDetail?.launchError}
+              onBack={closeSubagentDetail}
+              onShowInConversation={showSubagentInConversation}
+            />
+          ) : activeDockTab?.kind === 'files' ? (
+            <FileTree
+              cwd={dockCwd}
+              activePath={fileTabs.find((tab) => tab.id === dockActiveId)?.path}
+              onOpenFile={openFileTab}
+            />
+          ) : null}
+        </RightDock>
         </div>
         </div>
       </main>
